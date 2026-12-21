@@ -216,11 +216,26 @@ span.chip{background:rgba(239,230,210,.16);color:#f4ecd9;box-shadow:none;font-we
 
 /* ---------- start ---------- */
 #start{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#2c2924;overflow:auto}
-#start .box{display:flex;gap:30px;align-items:center;max-width:94%;padding:10px}
-#start .title{color:#efe6d2}
-#start .title h1{font-size:56px;letter-spacing:.06em;line-height:1}
-#start .title .sub{font-size:14px;color:rgba(239,230,210,.62);margin-top:14px;line-height:1.7}
-#start .panel{background:var(--paper);border-radius:10px;padding:14px 18px;width:min(400px,56vw);max-height:94vh;overflow:auto}
+/* sized from the game screen (not the phone's raw viewport, which is upright when the game is turned sideways) */
+#start .box{display:flex;gap:clamp(14px,calc(var(--aw)*.035),36px);align-items:center;max-width:calc(var(--aw) - 24px);max-height:calc(var(--ah) - 16px);padding:8px}
+#start .title{color:#efe6d2;flex:none}
+#start .title h1{font-size:clamp(30px,calc(var(--ah)*.13),60px);letter-spacing:.06em;line-height:1}
+#start .title .sub{font-size:clamp(11px,calc(var(--ah)*.032),14px);color:rgba(239,230,210,.62);margin-top:.9em;line-height:1.7}
+#start .panel{background:var(--paper);border-radius:10px;padding:clamp(10px,calc(var(--ah)*.03),16px) clamp(12px,calc(var(--aw)*.02),18px);
+  width:min(420px,calc(var(--aw)*.58));max-height:calc(var(--ah) - 20px);overflow:auto;-webkit-overflow-scrolling:touch}
+/* short screens (phones on their side): tighter rows, names in two columns */
+#app.short .lbl{margin:6px 0 4px;font-size:11.5px}
+#app.short .seg button{min-height:36px;font-size:14px}
+#app.short #start .row{margin-top:10px}
+#app.short #start .row .btn{min-height:42px;font-size:15px}
+#app.short #names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+#names .pl{min-width:0}
+#names .pl input{width:0}
+#app.short #names .pl{margin-bottom:0}
+#app.short .pl input{height:36px;font-size:15px}
+#app.short .pl .who{min-width:52px;height:36px;font-size:12px}
+#app.short .code{font-size:30px;padding:2px 0}
+#app.tiny #start .title .sub{display:none}
 .lbl{font-size:12.5px;color:var(--ink2);margin:10px 0 6px}
 .seg{display:flex;gap:6px}
 .seg button{flex:1;min-height:40px;border-radius:8px;background:var(--paper2);font-size:15px}
@@ -1337,9 +1352,11 @@ function mockNet() {
 let NET = null;
 async function getNet() {
   if (NET) return NET;
-  if (new URLSearchParams(location.search).get('mock')) return NET = mockNet();
+  const mq = new URLSearchParams(location.search).get('mock');
+  if (mq === 'deny') { const n = mockNet(); n.exists = async () => { const e = new Error('permission_denied at /paldo/rooms: Client doesn\'t have permission'); e.code = 'PERMISSION_DENIED'; throw e; }; return NET = n; }
+  if (mq) return NET = mockNet();
   if (location.protocol === 'file:' || /claude|anthropic|claudeusercontent/.test(location.hostname)) throw new Error('here');
-  const load = src => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = rej; document.head.appendChild(e); });
+  const load = src => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = () => rej(new Error('script load')); document.head.appendChild(e); });
   await load('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
   await load('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js');
   if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
@@ -1370,13 +1387,34 @@ function renderOnline(msg) {
     ${last ? `<div class="row"><button class="btn sub" id="oBack" style="flex:1">하던 방 ${esc(last.code)}로 다시 들어가기</button></div>` : ''}
     <p class="muted" id="oMsg" style="margin-top:8px;min-height:1.3em">${msg || ''}</p>`;
   const nm = () => { const v = $('#oName').value.trim(); if (!v) { $('#oMsg').textContent = '이름을 먼저 적어 주세요.'; return null; } try { localStorage.setItem('paldo-name', v); } catch (e) {} return v; };
-  $('#oMake').onclick = async () => { const n = nm(); if (n) makeRoom(n); };
-  $('#oJoin').onclick = async () => { const n = nm(); if (n) joinRoom($('#oCode').value.trim().toUpperCase(), n); };
-  if (last) $('#oBack').onclick = () => joinRoom(last.code, onlineName() || '나', true);
+  $('#oMake').onclick = async () => { const n = nm(); if (n) tryNet('방 만드는 중…', () => makeRoom(n)); };
+  $('#oJoin').onclick = async () => { const n = nm(); if (n) tryNet('들어가는 중…', () => joinRoom($('#oCode').value.trim().toUpperCase(), n)); };
+  if (last) $('#oBack').onclick = () => tryNet('다시 들어가는 중…', () => joinRoom(last.code, onlineName() || '나', true));
+}
+// every server step: show progress, give up after 10 s, and say what went wrong in plain words
+async function tryNet(busy, fn) {
+  const msg = $('#oMsg'); if (msg) msg.textContent = busy;
+  document.querySelectorAll('#onlinePane button').forEach(b => b.disabled = true);
+  let timer;
+  try {
+    await Promise.race([fn(), new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('TIMEOUT')), 10000); })]);
+  } catch (e) {
+    const t = String(e && (e.code || e.message) || e);
+    console.error(e);
+    let say = '서버에 연결하지 못했어요. (' + t + ')';
+    if (/permission|PERMISSION/i.test(t)) say = '서버가 막혀 있어요. 파이어베이스 Realtime Database 「규칙」에 paldo 줄을 넣고 「게시」했는지 확인해 주세요.';
+    else if (t === 'TIMEOUT') say = '서버 답이 없어요. 인터넷을 확인하거나, 파이어베이스 규칙에 paldo 줄이 있는지 확인해 주세요.';
+    else if (/load|script|Event/i.test(t)) say = '서버 프로그램을 불러오지 못했어요. 인터넷을 확인해 주세요.';
+    if (!LOBBY.meta) renderOnline(say);
+  } finally {
+    clearTimeout(timer);
+    document.querySelectorAll('#onlinePane button').forEach(b => b.disabled = false);
+  }
 }
 async function netOrSay() {
   try { return await getNet(); } catch (e) {
-    renderOnline(e.message === 'here' ? '온라인은 깃허브에 올린 파일에서만 돼요. (여기서는 서버에 연결할 수 없어요)' : '서버에 연결하지 못했어요. 인터넷을 확인해 주세요.'); return null;
+    if (e.message === 'here') { renderOnline('온라인은 깃허브에 올린 파일에서만 돼요. (여기서는 서버에 연결할 수 없어요)'); return null; }
+    throw e;
   }
 }
 async function makeRoom(name) {
@@ -1525,6 +1563,8 @@ function layout() {
   PORTRAIT = innerHeight > innerWidth;
   W = PORTRAIT ? innerHeight : innerWidth; H = PORTRAIT ? innerWidth : innerHeight;
   const app = $('#app'); app.style.width = W + 'px'; app.style.height = H + 'px';
+  app.style.setProperty('--aw', W + 'px'); app.style.setProperty('--ah', H + 'px');
+  app.classList.toggle('short', H < 520); app.classList.toggle('tiny', H < 380 || W < 600);
   app.style.transform = PORTRAIT ? `translate(${innerWidth}px,0) rotate(90deg)` : 'none';
   // board in the middle; each player's card sits at their own screen edge, turned to face them
   CARD_W = clamp(Math.round(W * .17), 150, 200); CARD_H = 60;
