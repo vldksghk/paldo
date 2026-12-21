@@ -1284,10 +1284,15 @@ function enterGame() {
 
 
 // ================= 온라인 (깃허브 + 파이어베이스) =================
-// 미니 카페와 같은 파이어베이스 프로젝트를 쓰고, 데이터는 paldo/rooms/<방코드> 아래에만 둬요.
+// 팔도 유람 전용 파이어베이스 프로젝트(paldo-475c2). 데이터는 paldo/rooms/<방코드> 아래에만 둬요.
 const FIREBASE_CONFIG = {
-  databaseURL: 'https://mini-cafe-218b3-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId: 'mini-cafe-218b3',
+  apiKey: 'AIzaSyCEMcWJ5VQgwGL6j5yOqJFbHp3a_CU_H7w',
+  authDomain: 'paldo-475c2.firebaseapp.com',
+  databaseURL: 'https://paldo-475c2-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'paldo-475c2',
+  storageBucket: 'paldo-475c2.firebasestorage.app',
+  messagingSenderId: '882309623873',
+  appId: '1:882309623873:web:429542fb00c31cfa0596c0',
 };
 let ON = null; // { code, uid, pid, host, net, online:{pid:bool} }
 const isActive = () => !ON || (G && !G.over && cur().uid === ON.uid);
