@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>팔도 유람</title>
+<meta name="claude:search" content="팔도 유람 is a Korean-geography take on the classic Blue Marble property board game, for two to four people sharing one device or playing against the computer. Players roll 3D dice around a 40-space board of Korean cities, landmarks and old-style transport, buy land, build thatched houses, tiled houses and palaces, collect tolls and draw lucky-pouch cards. The board turns to face whoever's turn it is, and every city card carries a short note about the place.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@kfonts/neodgm/index.css">
+<style>
+@property --rz{syntax:'<angle>';inherits:true;initial-value:0deg}
+:root{
+  --paper:#efe6d2; --paper2:#e4d7bb; --ink:#2b2520; --ink2:rgba(43,37,32,.62); --ink3:rgba(43,37,32,.35);
+  --red:#a8433a; --blue:#2f527c; --gold:#c9952f; --green:#3f7350; --line:rgba(43,37,32,.25);
+  --font:"Neo둥근모","NeoDunggeunmo",-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  --ease:cubic-bezier(.33,1,.68,1); --pop:cubic-bezier(.34,1.56,.64,1); --inout:cubic-bezier(.65,0,.35,1);
+  --tilt:0deg;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#2c2924;font-family:var(--font);color:var(--ink);user-select:none;-webkit-user-select:none}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 50%,#575046 0%,#38342d 62%,#27241f 100%)}
+/* ---------- board ---------- */
+#stage{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;perspective:800px}
+#board{position:relative;transform-style:preserve-3d;transform:rotateZ(var(--rz));transition:--rz 1.1s var(--inout)}
+#board *{transform-style:preserve-3d}
+#board .slab{position:absolute;inset:-1.6%;border-radius:8px;background:#5e7a45;
+  box-shadow:0 0 0 2px #4f683a, 0 0 0 calc(var(--u)*.18) #6b4f35, 0 0 0 calc(var(--u)*.22) #3f2e1f, 0 20px 50px rgba(0,0,0,.5)}
+#board .yard{position:absolute;border-radius:6px;background:
+  radial-gradient(circle at 50% 50%,rgba(255,255,255,.06) 0 22%,transparent 23%),
+  repeating-linear-gradient(45deg,rgba(0,0,0,.025) 0 10px,transparent 10px 20px),#79955a;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.1)}
+.yard .mark{position:absolute;left:50%;top:50%;width:70%;transform:translate(-50%,-50%);text-align:center;color:rgba(43,37,32,.22);
+  font-size:calc(var(--u)*1.25);letter-spacing:.12em;line-height:1.1;pointer-events:none;opacity:.7}
+.yard .mark small{display:block;font-size:.32em;letter-spacing:.3em;margin-top:.5em}
+.cell{position:absolute;background:var(--paper);border-radius:2px;cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(43,37,32,.18);transition:background .4s,box-shadow .4s}
+.cell .band{position:absolute;pointer-events:none}
+.cell .lab{position:absolute;left:50%;top:50%;width:var(--lw);height:var(--lw);margin:calc(var(--lw)/-2) 0 0 calc(var(--lw)/-2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;
+}
+.cell .nm{font-size:var(--fs);line-height:1.05;font-weight:700;letter-spacing:-.03em;white-space:nowrap}
+.cell .pr{font-size:calc(var(--fs)*.74);color:var(--ink2);margin-top:2px;white-space:nowrap}
+.cell .kind{font-size:calc(var(--fs)*.66);color:var(--red);margin-bottom:1px;white-space:nowrap}
+.cell.corner{background:#e3d3b0}
+.cell.corner .nm{font-size:calc(var(--fs)*1.3)}
+.cell.corner .pr{font-size:calc(var(--fs)*.8)}
+.cell.bok{background:#e2c2b0}
+.cell.bok .nm{color:#7d2a22}
+.cell.tax{background:#d8d0bd}
+.cell.lm{background:#ead9b4}
+.cell.tr{background:#d9dfe0}
+.cell.owned{box-shadow:inset 0 0 0 calc(var(--u)*.1) var(--oc)}
+.otag{position:absolute;width:calc(var(--u)*.42);height:calc(var(--u)*.42);border-radius:50%;background:var(--oc);color:#fff;
+  font-size:calc(var(--u)*.26);font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--paper);pointer-events:none;z-index:2}
+.hs2{position:absolute;display:flex;align-items:center;justify-content:center;gap:1px;pointer-events:none;overflow:hidden}
+.hs2 svg{display:block;flex:none;animation:popup .5s var(--pop) both}
+.cell.owned .pr{color:var(--oc);font-weight:700}
+.cell.pick{animation:pickglow 1.1s ease-in-out infinite}
+@keyframes pickglow{50%{box-shadow:inset 0 0 0 calc(var(--u)*.1) #f3c94e}}
+.cell.flash{animation:flash .6s ease-out}
+@keyframes flash{0%{filter:brightness(1.35)}100%{filter:none}}
+/* things that stand up off the board: tokens, houses */
+.at{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.bb{position:absolute;left:0;bottom:0;transform-origin:50% 100%;transform:translateX(-50%)}
+.tk .bb{width:calc(var(--u)*.62);height:calc(var(--u)*.92)}
+.tk .sh{position:absolute;left:0;top:0;width:calc(var(--u)*.5);height:calc(var(--u)*.5);margin:calc(var(--u)*-.25) 0 0 calc(var(--u)*-.25);border-radius:50%;background:rgba(0,0,0,.3);transition:opacity .2s}
+.tk svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 0 rgba(0,0,0,.25))}
+.tk.cur .bb::after{content:"";position:absolute;left:50%;top:-34%;border:calc(var(--u)*.14) solid transparent;border-top:calc(var(--u)*.2) solid #f3c94e;transform:translateX(-50%);animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -4px}}
+.hs .bb{display:flex;gap:1px;align-items:flex-end}
+.hs svg{display:block;animation:popup .5s var(--pop) both}
+@keyframes popup{from{transform:scale(0) translateY(40%)}to{transform:none}}
+.ftxt{position:absolute;left:50%;bottom:110%;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:700;
+  padding:2px 7px;border-radius:999px;background:rgba(43,37,32,.82);color:#f6eedd;animation:ftxt 1.6s var(--ease) forwards}
+@keyframes ftxt{0%{opacity:0;translate:0 8px}15%{opacity:1;translate:0 0}75%{opacity:1}100%{opacity:0;translate:0 -18px}}
+
+/* ---------- seat cards (one at each screen edge, facing that player) ---------- */
+.pcard{position:absolute;z-index:20;padding:8px 10px 8px 12px;background:var(--paper);border-radius:7px;box-shadow:0 2px 0 rgba(0,0,0,.3);
+  border-left:6px solid var(--pc);transition:box-shadow .3s,opacity .3s;transform-origin:50% 50%}
+.pcard .r1{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.pcard .who{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+.pcard .who i{font-style:normal;font-size:10px;padding:1px 4px;border-radius:4px;background:var(--paper2);color:var(--ink2)}
+.pcard .money{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.pcard .r2{font-size:11.5px;color:var(--ink2);margin-top:3px;display:flex;gap:7px;flex-wrap:wrap}
+.pcard.cur{box-shadow:0 0 0 3px #f3c94e,0 2px 0 rgba(0,0,0,.3)}
+.pcard.cur::after{content:"내 차례";position:absolute;right:8px;top:-11px;font-size:11px;padding:1px 8px;border-radius:999px;background:#f3c94e;color:var(--ink)}
+.pcard.out{opacity:.45}
+.badges{position:absolute;left:8px;bottom:calc(100% + 3px);display:flex;gap:4px;pointer-events:none}
+.badge{font-size:11px;padding:2px 7px;border-radius:999px;background:#2b2520;color:#f6eedd;white-space:nowrap;display:flex;align-items:center;gap:3px;
+  box-shadow:0 1px 0 rgba(0,0,0,.3);animation:popup .4s var(--pop) both}
+.badge.charm{background:#3f7d55}.badge.free{background:#2f527c}.badge.ex{background:#6b5136}.badge.fe{background:#4f8c86}
+.pcard.out .money{text-decoration:line-through}
+.mchange{position:absolute;right:10px;top:-12px;font-size:14px;font-weight:700;animation:rise 1.5s var(--ease) forwards;pointer-events:none;
+  padding:0 6px;border-radius:999px;background:var(--paper)}
+@keyframes rise{from{opacity:1;translate:0 6px}to{opacity:0;translate:0 -18px}}
+#chips{position:absolute;z-index:20;display:flex;flex-direction:column;gap:6px;align-items:center;transform:translate(-50%,-50%)}
+.chip{height:40px;padding:0 16px;border-radius:999px;background:var(--paper);color:var(--ink);font-size:15px;font-weight:700;display:flex;align-items:center;white-space:nowrap;box-shadow:0 3px 0 #a99a7b}
+span.chip{background:rgba(239,230,210,.16);color:#f4ecd9;box-shadow:none;font-weight:400;font-size:13px;height:30px}
+/* ---------- hud: lives in the middle of the board and turns with it ---------- */
+#hud{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;pointer-events:none;transform:translateZ(1px)}
+#hud > *{pointer-events:auto}
+#turnTxt{font-size:calc(var(--u)*.5);color:#fbf5e6;line-height:1.35;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+#turnTxt b{font-size:1.2em}
+#acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:100%}
+.btn{min-height:46px;padding:0 18px;border-radius:999px;background:var(--red);color:#f6eedd;font-size:16px;font-weight:700;
+  box-shadow:0 3px 0 #6f2a24;transition:transform .12s var(--ease),filter .2s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #6f2a24}
+.btn.sub{background:var(--paper);color:var(--ink);box-shadow:0 3px 0 #a99a7b}
+.btn.sub:active{box-shadow:0 1px 0 #a99a7b}
+.btn.blue{background:var(--blue);box-shadow:0 3px 0 #1d3550}
+.btn:disabled{filter:grayscale(1) opacity(.5);pointer-events:none}
+.btn:focus-visible{outline:3px solid #f3c94e;outline-offset:2px}
+#log{width:92%;font-size:calc(clamp(10px,var(--u)*.36,13px));color:rgba(251,245,230,.85);line-height:1.45;pointer-events:none;min-height:4.3em;
+  display:flex;flex-direction:column;justify-content:flex-end}
+#log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log div:not(:last-child){opacity:.6}
+#store{font-size:calc(clamp(10px,var(--u)*.36,13px));color:rgba(251,245,230,.85);pointer-events:none}
+
+/* ---------- dice (3D) ---------- */
+#diceBox{position:relative;display:flex;gap:18px;pointer-events:none;perspective:500px;margin:4px 0 8px}
+.die3{width:var(--ds);height:var(--ds);position:relative;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.2,.75,.2,1)}
+.die3 .f{position:absolute;inset:0;background:#f6f0e2;border-radius:18%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:16%;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),inset -3px -3px 0 rgba(0,0,0,.08);backface-visibility:hidden}
+.die3 .f i{width:62%;height:62%;border-radius:50%;place-self:center}
+.die3 .f i.on{background:var(--ink)}
+.die3 .f.one i.on{background:var(--red);width:86%;height:86%}
+#diceBox.dbl .f{background:#f7e6b5}
+.dshadow{position:absolute;left:10%;right:10%;bottom:-18%;height:20%;border-radius:50%;background:rgba(0,0,0,.25);filter:blur(3px)}
+#bigTxt{position:absolute;left:50%;top:4%;z-index:16;transform:translate(-50%,0);pointer-events:none;font-size:22px;font-weight:700;color:#f6eedd;
+  text-shadow:0 2px 0 rgba(0,0,0,.45);white-space:nowrap;opacity:0}
+#bigTxt.on{animation:bigtxt 1.3s var(--ease) forwards}
+@keyframes bigtxt{0%{opacity:0;transform:translate(-50%,10px) scale(.9)}20%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}
+
+/* ---------- coins ---------- */
+.coin{position:absolute;z-index:50;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#d9a83f;
+  box-shadow:inset 0 0 0 2px #a9792a;pointer-events:none}
+.coin::after{content:"";position:absolute;left:5px;top:5px;width:6px;height:6px;background:#8a5f1f;border-radius:1px}
+
+/* ---------- modal ---------- */
+#modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,18,15,.38);z-index:70;perspective:900px}
+#modal.on{display:flex}
+#modal.mirror{pointer-events:none;background:rgba(20,18,15,.12)}
+#modal.mirror .card{opacity:.94;transform:scale(.9)}
+#mrot{display:flex;align-items:center;justify-content:center;transition:transform .5s var(--ease)}
+.card{width:var(--cw,340px);max-height:var(--chh,90vh);overflow:auto;background:var(--paper);border-radius:10px;padding:14px 18px 16px;box-shadow:0 12px 34px rgba(0,0,0,.45);
+  animation:cardin .4s var(--pop)}
+@keyframes cardin{from{transform:translateY(30px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+.card.flip{animation:cardflip .6s var(--ease)}
+@keyframes cardflip{0%{transform:rotateY(90deg) scale(.9)}100%{transform:none}}
+.card .top{height:10px;margin:-14px -18px 12px;border-radius:10px 10px 0 0}
+.card h2{font-size:22px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card h2 small{font-size:12px;color:var(--ink2);font-weight:400}
+.card p{font-size:14px;line-height:1.55;margin-top:6px}
+.card .muted{color:var(--ink2);font-size:12.5px}
+.card .fact{margin-top:8px;padding:7px 10px;border-radius:7px;background:var(--paper2);font-size:13px;line-height:1.5}
+.card .fact b{color:var(--red);font-size:11.5px;display:block}
+.card table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+.card td{padding:4px 2px;border-bottom:1px dashed var(--line)}
+.card td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.card tr.now td{color:var(--red);font-weight:700}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.card .row .btn{flex:1}
+.opt{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.opt .nm2{flex:1}
+.opt .c{color:var(--ink2);font-size:12.5px;width:4.5em;text-align:right}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:34px;height:34px;border-radius:8px;background:var(--paper2);font-size:18px}
+.step button:disabled{opacity:.35}
+.step span{width:1.6em;text-align:center;font-weight:700}
+.tot{display:flex;justify-content:space-between;margin-top:10px;font-size:15px;font-weight:700}
+.tot.toll{margin-top:4px;padding:8px 10px;border-radius:8px;background:#e9d9a6;color:#5a3d12}
+.opt .tl{font-size:11.5px;color:#3f7d55;width:5.2em;text-align:right}
+.geo{margin-top:8px;padding:8px 10px;border-radius:7px;border:1.5px solid #3f7d55;font-size:13px;line-height:1.5}
+.geo b{display:inline-block;font-size:11px;color:#fff;background:#3f7d55;border-radius:4px;padding:1px 6px;margin-bottom:3px}
+.quiz .qo{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--paper2);font-size:15px;min-height:44px}
+.quiz .qo.ok{background:#3f7d55;color:#fff}.quiz .qo.no{background:#a8433a;color:#fff}
+/* rules pages */
+.rp h3{font-size:20px;margin-bottom:6px}
+.rp .pg{font-size:12px;color:var(--ink2)}
+.rp ul{list-style:none;margin-top:6px}
+.rp li{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14.5px;line-height:1.45}
+.rp li i{flex:none;font-style:normal;min-width:44px;text-align:center;font-size:12px;font-weight:700;padding:3px 6px;border-radius:6px;background:var(--paper2)}
+.rp b{color:var(--red)}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:12px}
+.dots span{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots span.on{background:var(--ink)}
+/* menu */
+.mlist{margin-top:8px;border-radius:10px;background:#f8f3e7;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.mrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 14px;font-size:16px;border-bottom:1px solid var(--line);text-align:left}
+.mrow:last-child{border-bottom:none}
+.mrow:active{background:var(--paper2)}
+.mrow .st{font-size:13px;color:var(--ink2)}
+.sw{width:46px;height:28px;border-radius:999px;background:#c9bfa9;position:relative;transition:background .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s var(--ease);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sw.on{background:#3f7d55}.sw.on::after{left:21px}
+.code{font-size:40px;letter-spacing:.3em;font-weight:700;text-align:center;padding:6px 0;border-radius:10px;background:var(--paper2)}
+.watch{font-size:12px;color:var(--ink2);margin:-4px 0 6px;text-align:center}
+#reacts{position:absolute;z-index:45;display:none;flex-wrap:wrap;gap:6px;width:220px;padding:10px;border-radius:12px;background:var(--paper);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#reacts button{min-width:44px;height:44px;padding:0 8px;border-radius:10px;background:var(--paper2);font-size:18px}
+.bubble{position:absolute;z-index:46;transform:translate(-50%,-50%);padding:6px 12px;border-radius:14px;background:#fff;color:var(--ink);font-size:20px;font-weight:700;white-space:nowrap;
+  box-shadow:0 4px 12px rgba(0,0,0,.35);pointer-events:none;animation:bub 2.6s var(--ease) forwards}
+@keyframes bub{0%{opacity:0;scale:.5}12%{opacity:1;scale:1.1}20%{scale:1}80%{opacity:1;translate:0 -18px}100%{opacity:0;translate:0 -30px}}
+.minfo{display:flex;gap:8px;margin-top:10px}
+.minfo div{flex:1;padding:8px;border-radius:8px;background:var(--paper2);font-size:12px;color:var(--ink2);text-align:center}
+.minfo b{display:block;font-size:16px;color:var(--ink)}
+.bok-card{text-align:center}
+.bok-card .seal{width:68px;height:68px;margin:2px auto 8px}
+.sell{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px dashed var(--line);font-size:14px;cursor:pointer}
+.sell input{width:20px;height:20px;accent-color:var(--red)}
+.sell .v{margin-left:auto;color:var(--ink2)}
+
+/* ---------- start ---------- */
+#start{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#2c2924;overflow:auto}
+#start .box{display:flex;gap:30px;align-items:center;max-width:94%;padding:10px}
+#start .title{color:#efe6d2}
+#start .title h1{font-size:56px;letter-spacing:.06em;line-height:1}
+#start .title .sub{font-size:14px;color:rgba(239,230,210,.62);margin-top:14px;line-height:1.7}
+#start .panel{background:var(--paper);border-radius:10px;padding:14px 18px;width:min(400px,56vw);max-height:94vh;overflow:auto}
+.lbl{font-size:12.5px;color:var(--ink2);margin:10px 0 6px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:40px;border-radius:8px;background:var(--paper2);font-size:15px}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.pl{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pl .dot{width:22px;height:22px;border-radius:50%;flex:none}
+.pl input{flex:1;min-width:0;height:38px;border-radius:7px;border:1px solid var(--line);background:#f7f1e3;font-family:inherit;font-size:16px;padding:0 10px;color:var(--ink)}
+.pl .who{min-width:64px;height:38px;border-radius:7px;background:var(--paper2);font-size:13px}
+.pl .who.ai{background:var(--blue);color:#f6eedd}
+#start .row{display:flex;gap:8px;margin-top:14px}
+#rulesCard{width:min(520px,76vw)}
+#rulesCard li{font-size:13.5px;line-height:1.6;margin-left:18px}
+</style>
+
+<div id="app">
+  <div id="stage"><div id="board"></div></div>
+  <div id="hud">
+    <div id="turnTxt"></div>
+    <div id="diceBox"><div class="die3" id="d0"></div><div class="die3" id="d1"></div></div>
+    <div id="acts"></div>
+    <div id="store"></div>
+    <div id="log"></div>
+    <div id="bigTxt"></div>
+  </div>
+  <div id="seats"></div>
+  <div id="chips"><button class="chip" id="menuBtn">메뉴</button><button class="chip" id="reactBtn" style="display:none">반응</button><span class="chip" id="roundTxt"></span></div>
+  <div id="reacts"></div>
+
+  <div id="modal"><div id="mrot"><div class="card" id="mcard"></div></div></div>
+
+  <div id="start">
+    <div class="box">
+      <div class="title">
+        <h1>팔도<br>유람</h1>
+        <div class="sub">한국 지리 보드게임<br>주사위를 굴려 팔도를 돌며<br>땅을 사고 집을 지어요</div>
+      </div>
+      <div class="panel">
+        <div class="seg" id="mode" style="margin-bottom:6px"><button data-m="local" class="on">한 기기로 같이</button><button data-m="online">온라인</button></div>
+        <div id="onlinePane" style="display:none"></div>
+        <div id="localPane">
+        <div class="lbl">몇 명이 할까요?</div>
+        <div class="seg" id="cnt"><button data-n="2">2명</button><button data-n="3">3명</button><button data-n="4" class="on">4명</button></div>
+        <div class="lbl">이름 · 사람/컴퓨터</div>
+        <div id="names"></div>
+        <div class="lbl">언제 끝낼까요?</div>
+        <div class="seg" id="laps"><button data-n="10">10바퀴</button><button data-n="20">20바퀴</button><button data-n="0" class="on">파산할 때까지</button></div>
+        <div class="row">
+          <button class="btn" id="go" style="flex:1">시작하기</button>
+          <button class="btn sub" id="cont" style="display:none">이어 하기</button>
+          <button class="btn sub" id="howBtn">규칙</button>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+// ================= 팔도 유람 =================
+const $ = s => document.querySelector(s);
+const SPEED = +(new URLSearchParams(location.search).get('speed') || 1);
+const sleep = ms => new Promise(r => setTimeout(r, ms * SPEED));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); if (c < 0xac00 || c > 0xd7a3) return w + a; return w + ((c - 0xac00) % 28 ? a : b); }; // 을/를 etc.
+const eul = w => josa(w, '을', '를'), iga = w => josa(w, '이', '가'), eun = w => josa(w, '은', '는'), ro = w => { const c = w.charCodeAt(w.length - 1); const j = (c - 0xac00) % 28; return w + (j && j !== 8 ? '으로' : '로'); };
+
+// ---------- board data: 40 spaces, clockwise from 출발 (bottom-right) ----------
+const GROUPS = {
+  g1: { c: '#8fb0c9', n: '관동' }, g2: { c: '#7e9e5e', n: '강원·충북' }, g3: { c: '#d4a640', n: '충청' }, g4: { c: '#c07a45', n: '호남' },
+  g5: { c: '#58a09a', n: '남해안' }, g6: { c: '#9466a0', n: '경북' }, g7: { c: '#3d6a9e', n: '동남해' }, g8: { c: '#b4463c', n: '경기' },
+};
+// t: city | lm (명소, fixed toll) | tr (탈것, fixed toll) | bok | tax | start | exile | store | ferry
+const CELLS = [
+  { t: 'start', n: '출발', s: '한양 도성', f: '출발을 지날 때마다 녹봉 20만을 받아요.' },
+  { t: 'city', n: '속초', g: 'g1', p: 5, f: '설악산 아래 바닷가 도시. 아바이마을 오징어순대가 이름났어요.' },
+  { t: 'bok', n: '복주머니' },
+  { t: 'city', n: '강릉', g: 'g1', p: 8, f: '경포대와 오죽헌이 있고, 단오제가 크게 열려요.' },
+  { t: 'city', n: '삼척', g: 'g1', p: 8, f: '환선굴 같은 커다란 석회 동굴이 많은 곳이에요.' },
+  { t: 'lm', n: '설악산', p: 20, toll: 30, f: '울산바위와 가을 단풍으로 이름난 산이에요.' },
+  { t: 'city', n: '춘천', g: 'g2', p: 10, f: '호수의 도시. 닭갈비와 막국수가 유명해요.' },
+  { t: 'bok', n: '복주머니' },
+  { t: 'city', n: '원주', g: 'g2', p: 10, f: '치악산이 감싼 도시로, 예로부터 한지를 만들었어요.' },
+  { t: 'city', n: '충주', g: 'g2', p: 12, f: '남한강이 흐르고 충주호와 사과가 유명해요.' },
+  { t: 'exile', n: '유배지', s: '세 번 쉬기', f: '여기 서면 귀양살이를 해요. 같은 눈이 나오거나 탈출 부적이 있어야 일찍 나가요.' },
+  { t: 'city', n: '청주', g: 'g3', p: 14, f: '세계에서 가장 오래된 금속활자본 「직지」를 찍은 고장이에요.' },
+  { t: 'bok', n: '복주머니' },
+  { t: 'city', n: '공주', g: 'g3', p: 16, f: '백제의 옛 도읍. 공산성과 무령왕릉이 있어요.' },
+  { t: 'city', n: '부여', g: 'g3', p: 16, f: '백제의 마지막 도읍. 정림사지 오층석탑과 낙화암이 있어요.' },
+  { t: 'tr', n: '파발마', p: 20, toll: 30, f: '조선 시대에 급한 소식을 말을 갈아타며 전하던 제도예요.' },
+  { t: 'city', n: '전주', g: 'g4', p: 18, f: '한옥마을과 비빔밥, 조선 왕조의 뿌리인 경기전이 있어요.' },
+  { t: 'bok', n: '복주머니' },
+  { t: 'city', n: '광주', g: 'g4', p: 18, f: '무등산 아래 빛고을. 떡갈비와 김치가 유명해요.' },
+  { t: 'city', n: '목포', g: 'g4', p: 20, f: '유달산과 항구의 도시. 세발낙지가 유명해요.' },
+  { t: 'store', n: '곳간', s: '모인 돈 받기', f: '조세와 벌금으로 모인 돈이 여기 쌓여요. 여기 서면 모두 가져가요.' },
+  { t: 'city', n: '여수', g: 'g5', p: 22, f: '밤바다와 오동도, 돌산 갓김치로 알려진 항구예요.' },
+  { t: 'bok', n: '복주머니' },
+  { t: 'city', n: '순천', g: 'g5', p: 24, f: '갈대가 끝없이 펼쳐진 순천만 습지가 있어요.' },
+  { t: 'city', n: '통영', g: 'g5', p: 24, f: '한산도 앞바다와 충무김밥, 나전칠기의 고장이에요.' },
+  { t: 'lm', n: '한라산', p: 50, toll: 60, f: '제주도 한가운데 남한에서 가장 높은 산. 꼭대기에 백록담이 있어요.' },
+  { t: 'city', n: '대구', g: 'g6', p: 26, f: '사과와 약령시로 이름난 분지 도시예요.' },
+  { t: 'city', n: '안동', g: 'g6', p: 26, f: '하회마을과 하회탈, 간고등어의 고장이에요.' },
+  { t: 'tr', n: '황포돛배', p: 30, toll: 25, f: '누런 돛을 달고 강을 오가며 짐과 사람을 실어 나르던 배예요.' },
+  { t: 'city', n: '경주', g: 'g6', p: 28, f: '신라 천 년의 도읍. 불국사와 석굴암, 첨성대가 있어요.' },
+  { t: 'ferry', n: '나루터', s: '가고픈 곳으로', f: '여기 서면 다음 차례에 배를 타고 원하는 칸으로 가요. 거북선 주인에게 뱃삯 20만을 내요.' },
+  { t: 'city', n: '포항', g: 'g7', p: 30, f: '호미곶 해맞이와 겨울 과메기로 알려졌어요.' },
+  { t: 'tr', n: '거북선', p: 45, toll: 30, f: '이순신 장군이 왜군을 물리칠 때 쓴, 덮개를 씌운 싸움배예요.' },
+  { t: 'city', n: '울산', g: 'g7', p: 32, f: '고래가 새겨진 반구대 암각화와 큰 항구가 있어요.' },
+  { t: 'city', n: '부산', g: 'g7', p: 32, f: '해운대와 자갈치 시장, 우리나라에서 가장 큰 항구 도시예요.' },
+  { t: 'bok', n: '복주머니' },
+  { t: 'city', n: '인천', g: 'g8', p: 35, f: '바다로 열린 관문. 옛 개항장 거리가 남아 있어요.' },
+  { t: 'city', n: '수원', g: 'g8', p: 38, f: '정조가 쌓은 화성과 수원 갈비가 유명해요.' },
+  { t: 'tax', n: '조세', s: '세금 15만', f: '나라에 세금 15만을 내요. 낸 돈은 곳간에 모여요.' },
+  { t: 'lm', n: '경복궁', p: 100, toll: 200, f: '조선의 으뜸 궁궐. 한양의 한가운데 있어요.' },
+];
+const NC = CELLS.length;
+// 고등학교 한국지리와 이어지는 내용: [단원 주제, 설명]
+const GEO = {
+  속초: ['해안 지형', '석호 — 바닷물이 모래 둑에 막혀 생긴 호수(영랑호·청초호)가 있어요. 동해안에 많은 지형이에요.'],
+  강릉: ['기후', '태백산맥을 사이에 두고 영동과 영서의 기후가 달라요. 겨울에 영동(강릉)이 영서보다 따뜻해요.'],
+  삼척: ['카르스트 지형', '석회암이 빗물에 녹아 동굴(환선굴)과 돌리네가 생겼어요. 석회석으로 시멘트 공업도 발달했어요.'],
+  설악산: ['산지 지형', '단단한 화강암이 드러난 돌산이에요. 울산바위 같은 바위 봉우리가 대표적이에요.'],
+  춘천: ['하천과 분지', '북한강과 소양강이 만나는 분지로, 여러 댐이 만든 호수에 둘러싸인 호반 도시예요.'],
+  원주: ['도시와 지역 개발', '공공기관이 옮겨 온 혁신도시이고, 의료기기 산업이 발달했어요.'],
+  충주: ['하천 이용', '남한강에 다목적댐(충주댐)을 세워 홍수 조절, 물 공급, 전기 생산을 해요.'],
+  청주: ['첨단 산업', '오송 생명과학단지와 반도체 공장이 있는 첨단 산업 도시예요.'],
+  공주: ['역사 문화 관광', '금강 가의 백제 유적(공산성·무령왕릉)이 세계유산으로 지정됐어요.'],
+  부여: ['하천 지형', '금강이 구불구불 흐르며(곡류 하천) 강가에 평야를 만들었어요.'],
+  파발마: ['교통과 통신', '옛날에는 말과 역참으로 소식을 전했어요. 교통이 발달하면 같은 거리도 시간 거리가 짧아져요.'],
+  전주: ['지역 구분', '호남 지방의 중심 도시예요. 한옥마을처럼 전통문화를 살린 관광이 발달했어요.'],
+  광주: ['도시 체계', '호남 지방의 광역시예요. 자동차 공업과 광산업(빛 산업)을 키우고 있어요.'],
+  목포: ['하천 하구', '영산강 하구에 하굿둑을 쌓아 바닷물이 강으로 들어오는 것을 막았어요.'],
+  여수: ['중화학 공업', '석유 화학 공업 단지가 있어요. 원료를 배로 들여오기 좋은 바닷가에 자리 잡았어요.'],
+  순천: ['갯벌과 습지', '순천만 갯벌은 람사르 협약에 등록된 연안 습지예요. 철새가 많이 와요.'],
+  통영: ['리아스 해안', '해안선이 복잡하고 섬이 많아 파도가 잔잔해서 굴 양식이 활발해요.'],
+  한라산: ['화산 지형', '현무암으로 된 화산이에요. 주변에 작은 화산인 오름이 많고, 높이에 따라 식물이 달라져요.'],
+  대구: ['분지 기후', '산으로 둘러싸인 분지라 여름에 아주 더워요. 섬유 공업이 일찍 발달했어요.'],
+  안동: ['촌락과 전통', '하회마을은 강이 마을을 감싸 도는 곳에 자리 잡은 전통 마을로 세계유산이에요.'],
+  황포돛배: ['하천 수운', '옛날에는 강을 따라 배로 짐을 날라서 강가 나루와 포구에 마을이 생겼어요.'],
+  경주: ['역사 문화 관광', '신라의 옛 도읍으로 불국사·석굴암 등 세계유산이 모여 있어요.'],
+  포항: ['제철 공업', '철광석과 석탄을 배로 들여오기 좋은 바닷가에 큰 제철소가 들어섰어요.'],
+  거북선: ['다도해', '남해안은 섬이 많은 다도해라 바닷길이 좁고 물살이 빨라요. 한산도 대첩의 무대예요.'],
+  울산: ['중화학 공업', '자동차·조선·석유 화학 공장이 모인 우리나라 대표 공업 도시예요.'],
+  부산: ['항만 도시', '우리나라 최대 무역항으로, 컨테이너 화물을 가장 많이 처리해요.'],
+  인천: ['교통 중심지', '국제공항과 항구가 있는 관문 도시이고, 바다를 메운 간척지가 많아요.'],
+  수원: ['수도권', '서울 주변의 큰 도시로, 정조가 쌓은 수원 화성은 세계유산이에요.'],
+  경복궁: ['수도권 집중', '서울은 우리나라에서 가장 큰 도시예요. 인구와 기능이 수도권에 몰려 있어요.'],
+  유배지: ['섬 지역', '조선 시대에는 육지와 먼 섬으로 귀양을 보냈어요. 제주도·흑산도 같은 곳이에요.'],
+};
+// 복주머니 지리 문제
+const QUIZ = [
+  ['바닷물이 모래 둑에 막혀 생긴 호수는?', ['석호', '우각호', '저수지'], 0],
+  ['석회암이 빗물에 녹아 생긴 지형은?', ['화산 지형', '카르스트 지형', '빙하 지형'], 1],
+  ['한라산과 오름을 이루는 대표적인 암석은?', ['화강암', '석회암', '현무암'], 2],
+  ['산으로 둘러싸여 여름에 아주 더운 도시는?', ['대구', '인천', '목포'], 0],
+  ['해안선이 복잡하고 섬이 많은 남해안 해안은?', ['리아스 해안', '사빈 해안', '해안 단구'], 0],
+  ['우리나라 최대 무역항은?', ['인천항', '부산항', '여수항'], 1],
+  ['순천만처럼 람사르 협약에 등록된 곳은?', ['습지', '사막', '빙하'], 0],
+  ['제철소가 바닷가에 있는 가장 큰 까닭은?', ['원료를 배로 들여오려고', '바람이 세서', '관광객이 많아서'], 0],
+  ['자동차·조선·석유 화학 공장이 모인 도시는?', ['춘천', '울산', '전주'], 1],
+  ['태백산맥 동쪽을 부르는 말은?', ['영서', '영동', '호남'], 1],
+  ['인구와 기능이 서울 주변에 몰리는 현상은?', ['수도권 집중', '이촌 향도의 반대', '교외화'], 0],
+  ['강 하구에 바닷물이 들어오지 않게 쌓은 둑은?', ['방조제', '하굿둑', '자연 제방'], 1],
+];
+const SALARY = 20, START_MONEY = 300, TAX = 15, FERRY_FARE = 20;
+// buildings: 초가집 (up to 2) · 기와집 · 대궐 — like 별장/빌딩/호텔
+const BLD = [
+  { k: 'cg', n: '초가집', max: 2, cost: .5, toll: .7 },
+  { k: 'gw', n: '기와집', max: 1, cost: 1.5, toll: 2 },
+  { k: 'dg', n: '대궐', max: 1, cost: 2.5, toll: 3 },
+];
+const landToll = p => Math.max(1, Math.round(p * .2));
+const bCost = (p, b) => Math.max(1, Math.round(p * b.cost));
+const bToll = (p, b) => Math.max(1, Math.round(p * b.toll));
+const PCOL = ['#b8443a', '#2f5f96', '#d2a03a', '#3f7d55'];
+const DEFAULT_NAMES = ['갑돌이', '갑순이', '춘향이', '몽룡이'];
+const SEAT_SETS = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] };
+const SEAT_ANG = [0, 90, 180, -90]; // seats are the screen edges (bottom, left, top, right); this turn makes the board read the right way up from that edge
+
+// ---------- 복주머니 ----------
+const DECK = [
+  { n: '탈출 부적', d: '유배지에서 바로 풀려나는 부적이에요. 갖고 있다가 써요.', f: async p => { p.charm++; } },
+  { n: '통행료 면제 부적', d: '남의 땅 통행료를 한 번 안 내요. 저절로 쓰여요.', f: async p => { p.free++; } },
+  { n: '장원 급제', d: '과거에 장원으로 붙었어요! 축하금 30만을 받아요.', f: async p => give(p, 30) },
+  { n: '엿장수 대박', d: '엿을 다 팔았어요. 20만을 받아요.', f: async p => give(p, 20) },
+  { n: '천하장사', d: '씨름판에서 이겨 황소를 탔어요. 15만을 받아요.', f: async p => give(p, 15) },
+  { n: '향교 장학금', d: '공부를 잘해서 장학금 10만을 받아요.', f: async p => give(p, 10) },
+  { n: '효자상', d: '고을 원님이 효자상을 줬어요. 5만을 받아요.', f: async p => give(p, 5) },
+  { n: '암행어사 출두', d: '탐관오리를 잡는 걸 도왔어요. 포상금 15만을 받아요.', f: async p => give(p, 15) },
+  { n: '돌잔치', d: '아기 돌잔치를 열었어요. 모두에게 5만씩 축하금을 받아요.', f: async p => everyone(p, 5) },
+  { n: '생일상', d: '마을 사람들에게 생일상을 차려요. 모두에게 3만씩 줘요.', f: async p => everyone(p, -3) },
+  { n: '한양 유학', d: '한양으로 공부하러 가요. 곳간에 10만을 내요.', f: async p => toStore(p, 10) },
+  { n: '의원 약값', d: '감기에 걸려 의원에 다녀왔어요. 곳간에 5만을 내요.', f: async p => toStore(p, 5) },
+  { n: '말 과속 벌금', d: '장터에서 말을 너무 빨리 몰았어요. 곳간에 5만을 내요.', f: async p => toStore(p, 5) },
+  { n: '세곡 징수', d: '나라에서 세금을 걷어요. 대궐 15만, 기와집 10만, 초가집 3만씩 곳간에 내요.', f: async p => toStore(p, houseTax(p, [3, 10, 15])) },
+  { n: '집 수리', d: '장마로 지붕이 샜어요. 대궐 10만, 기와집 6만, 초가집 3만씩 곳간에 내요.', f: async p => toStore(p, houseTax(p, [3, 6, 10])) },
+  { n: '흉년 반값 처분', d: '흉년이 들었어요. 가진 땅 중 가장 비싼 곳을 나라에 반값에 팔아요.', f: async p => halfSale(p) },
+  { n: '귀양살이', d: '모함을 받아 귀양을 가요. 유배지로 곧장 가요. 출발을 지나도 녹봉은 없어요.', f: async p => sendExile(p) },
+  { n: '한양 구경', d: '출발 칸으로 가서 녹봉을 받아요.', f: async p => jumpTo(p, 0) },
+  { n: '팔도 일주', d: '팔도를 한 바퀴 돌아 출발로 와요. 녹봉에 여비 20만을 더 받아요.', f: async p => { await moveSteps(p, NC - p.pos, true); give(p, 20); } },
+  { n: '한라산 유람', d: '제주도 한라산으로 놀러 가요.', f: async p => jumpTo(p, 25) },
+  { n: '부산 나들이', d: '부산으로 놀러 가요.', f: async p => jumpTo(p, 34) },
+  { n: '경복궁 나들이', d: '경복궁 구경을 가요.', f: async p => jumpTo(p, 39) },
+  { n: '거북선 승선권', d: '나루터로 가요. 다음 차례에 원하는 곳으로 배를 타요.', f: async p => jumpTo(p, 30) },
+  { n: '곳간 열쇠', d: '곳간으로 곧장 가서 모인 돈을 받아요.', f: async p => jumpTo(p, 20) },
+  { n: '파발마', d: '말을 빌려 탔어요. 세 칸 앞으로 가요.', f: async p => { await moveSteps(p, 3); await resolve(p); } },
+  { n: '짚신이 찢어졌다', d: '세 칸 뒤로 가요.', f: async p => { await moveSteps(p, -3); await resolve(p); } },
+  { n: '풍년 잔치', d: '풍년이 들었어요! 곳간에 모인 돈의 절반을 받아요.', f: async p => { const n = Math.floor(G.store / 2); G.store -= n; give(p, n); } },
+  { n: '보부상 대박', d: '팔도를 돌며 판 물건이 대박 났어요. 25만을 받아요.', f: async p => give(p, 25) },
+  { n: '서당 시험', d: '훈장님이 한국지리 문제를 내요. 맞히면 상금 15만!', f: async p => quiz(p) },
+  { n: '과거 시험', d: '한국지리 문제를 맞히면 상금 15만을 받아요.', f: async p => quiz(p) },
+  { n: '향교 문답', d: '한국지리 문제를 맞히면 상금 15만을 받아요.', f: async p => quiz(p) },
+];
+
+// ---------- state ----------
+let G = null;
+const UI = { busy: false, pick: false, rz: 0 };
+const SAVE_KEY = 'paldo-v2';
+function newGame(setup, laps) {
+  const seats = SEAT_SETS[setup.length];
+  G = {
+    players: setup.map((s, i) => ({ id: i, name: s.name, ai: s.ai, seat: seats[i], money: START_MONEY, pos: 0, out: false, exile: 0, charm: 0, free: 0, ferry: false, laps: 0 })),
+    cells: CELLS.map(() => ({ owner: -1, b: [0, 0, 0] })),
+    turn: 0, store: 0, laps, deck: shuffle(DECK.map((_, i) => i)), dbl: 0, log: [], over: false, rot: true,
+  };
+  save();
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function save(force) {
+  if (ON) {
+    if (force || isActive()) { const st = JSON.stringify(G); ON.net.setState(ON.code, st); if (!force) emit({ t: 'state', s: st }); }
+    return;
+  }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) {}
+}
+function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } }
+try { window.claude?.hot?.snapshot?.(() => G ? JSON.parse(JSON.stringify(G)) : null); } catch (e) {}
+const cur = () => G.players[G.turn];
+const alive = () => G.players.filter(p => !p.out);
+const fmt = n => n.toLocaleString('ko-KR') + '만';
+
+// ---------- value helpers ----------
+function tollOf(i) {
+  const c = CELLS[i], s = G.cells[i];
+  if (s.owner < 0) return 0;
+  if (c.t !== 'city') return c.toll;
+  return landToll(c.p) + BLD.reduce((t, b, k) => t + s.b[k] * bToll(c.p, b), 0);
+}
+function cellValue(i) { const c = CELLS[i], s = G.cells[i]; return c.p + (c.t === 'city' ? BLD.reduce((t, b, k) => t + s.b[k] * bCost(c.p, b), 0) : 0); }
+function assets(p) { return p.money + G.cells.reduce((t, s, i) => t + (s.owner === p.id ? cellValue(i) : 0), 0); }
+function houseTax(p, rate) { return G.cells.reduce((t, s) => t + (s.owner === p.id ? s.b[0] * rate[0] + s.b[1] * rate[1] + s.b[2] * rate[2] : 0), 0); }
+const owns = p => G.cells.map((s, i) => i).filter(i => G.cells[i].owner === p.id);
+
+// ---------- layout ----------
+let U = 30, CW = 48, S = 0; // side-cell width, corner size, board size
+function rectOf(i) {
+  const C = CW;
+  if (i === 0) return { x: S - C, y: S - C, w: C, h: C, side: 0, corner: 1 };
+  if (i < 10) return { x: S - C - i * U, y: S - C, w: U, h: C, side: 0 };
+  if (i === 10) return { x: 0, y: S - C, w: C, h: C, side: 1, corner: 1 };
+  if (i < 20) return { x: 0, y: S - C - (i - 10) * U, w: C, h: U, side: 1 };
+  if (i === 20) return { x: 0, y: 0, w: C, h: C, side: 2, corner: 1 };
+  if (i < 30) return { x: C + (i - 21) * U, y: 0, w: U, h: C, side: 2 };
+  if (i === 30) return { x: S - C, y: 0, w: C, h: C, side: 3, corner: 1 };
+  return { x: S - C, y: C + (i - 31) * U, w: C, h: U, side: 3 };
+}
+// where a token stands (outer part of the cell) and where houses stand (band, inner edge)
+function spotOf(i, k = 0, n = 1) {
+  const r = rectOf(i);
+  let cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const offs = n > 1 ? [[-.2, -.16], [.2, .16], [.2, -.16], [-.2, .16]][k] : [0, 0];
+  const sp = r.corner ? CW * .9 : U;
+  // push tokens a bit toward the outer edge on side cells (the band is on the inner edge)
+  if (!r.corner) { const o = CW * .1; if (r.side === 0) cy += o; if (r.side === 2) cy -= o; if (r.side === 1) cx -= o; if (r.side === 3) cx += o; }
+  return [cx + offs[0] * sp, cy + offs[1] * sp];
+}
+function bandOf(i) {
+  const r = rectOf(i), b = CW * .24;
+  if (r.side === 0) return { x: r.x, y: r.y, w: r.w, h: b };
+  if (r.side === 1) return { x: r.x + r.w - b, y: r.y, w: b, h: r.h };
+  if (r.side === 2) return { x: r.x, y: r.y + r.h - b, w: r.w, h: b };
+  return { x: r.x, y: r.y, w: b, h: r.h };
+}
+
+function buildBoard() {
+  const hud = $('#hud'); $('#app').appendChild(hud);
+  const b = $('#board'); b.innerHTML = '';
+  b.style.width = S + 'px'; b.style.height = S + 'px';
+  b.style.setProperty('--u', U + 'px'); b.style.setProperty('--fs', Math.max(9, U * .34) + 'px'); b.style.setProperty('--lw', Math.min(U, CW) * .98 + 'px');
+  b.insertAdjacentHTML('beforeend', `<div class="slab"></div><div class="yard" style="left:${CW + 3}px;top:${CW + 3}px;width:${S - 2 * CW - 6}px;height:${S - 2 * CW - 6}px">
+    <div class="mark">팔도유람<small>八道遊覽</small></div></div>`);
+  CELLS.forEach((c, i) => {
+    const r = rectOf(i), el = document.createElement('div');
+    el.className = 'cell' + (r.corner ? ' corner' : '') + ({ bok: ' bok', tax: ' tax', lm: ' lm', tr: ' tr' }[c.t] || '');
+    el.id = 'c' + i;
+    Object.assign(el.style, { left: r.x + 1 + 'px', top: r.y + 1 + 'px', width: r.w - 2 + 'px', height: r.h - 2 + 'px' });
+    let h = '';
+    if (c.g) { const bd = bandOf(i); h += `<div class="band" style="left:${bd.x - r.x}px;top:${bd.y - r.y}px;width:${bd.w - 2}px;height:${bd.h - 2}px;background:${GROUPS[c.g].c}"></div>`; }
+    const lw = r.corner ? CW * .98 : Math.min(U, CW) * .98;
+    h += `<div class="lab" style="--lw:${lw}px">`;
+    if (c.t === 'lm') h += `<div class="kind">명소</div>`;
+    if (c.t === 'tr') h += `<div class="kind" style="color:var(--blue)">탈것</div>`;
+    if (c.t === 'bok') h += `<svg viewBox="0 0 40 40" style="width:${U * .62}px;height:${U * .62}px">${pouchSvg()}</svg>`;
+    else h += `<div class="nm">${c.n}</div>`;
+    if (c.p) h += `<div class="pr">${c.p}만</div>`; else if (c.s) h += `<div class="pr">${c.s}</div>`;
+    h += `</div>`;
+    el.innerHTML = h;
+    el.addEventListener('click', () => onCellClick(i));
+    b.appendChild(el);
+  });
+  // tokens
+  G.players.forEach(p => {
+    const t = document.createElement('div'); t.className = 'at tk'; t.id = 't' + p.id;
+    t.innerHTML = `<div class="sh"></div><div class="bb">${pawnSvg(PCOL[p.id])}</div>`;
+    b.appendChild(t);
+  });
+  Object.assign(hud.style, { left: CW + U * .3 + 'px', top: CW + U * .3 + 'px', width: S - 2 * CW - U * .6 + 'px', height: S - 2 * CW - U * .6 + 'px' });
+  b.appendChild(hud);
+}
+function pouchSvg() {
+  return `<path d="M13 13 C9 22 6 34 20 35 C34 34 31 22 27 13 Z" fill="#b4463c"/><path d="M13 13 Q20 9 27 13 L25 16 Q20 14 15 16 Z" fill="#8f2f27"/>
+  <path d="M15 10 Q20 6 25 10 L27 13 Q20 10 13 13 Z" fill="#d06a52"/><circle cx="20" cy="15" r="2" fill="#d9a83f"/><path d="M17 22 h6 M20 19 v9 M17 27 h6" stroke="#d9a83f" stroke-width="1.8" fill="none"/>`;
+}
+function pawnSvg(col) {
+  // a little person in a 갓 (traditional hat) standing on a base
+  return `<svg viewBox="0 0 40 60"><ellipse cx="20" cy="55" rx="14" ry="4.5" fill="${col}" stroke="rgba(0,0,0,.35)" stroke-width="1"/>
+  <path d="M10 54 Q12 34 20 30 Q28 34 30 54 Z" fill="${col}" stroke="rgba(0,0,0,.3)" stroke-width="1"/>
+  <path d="M14 41 Q20 44 26 41" stroke="rgba(255,255,255,.35)" stroke-width="1.6" fill="none"/>
+  <circle cx="20" cy="22" r="8" fill="#f1d6b6" stroke="rgba(0,0,0,.3)" stroke-width="1"/>
+  <ellipse cx="20" cy="15.5" rx="13" ry="2.6" fill="#2b2520"/><rect x="15" y="7" width="10" height="9" rx="2.5" fill="#2b2520"/>
+  <path d="M13 17 L13 26 M27 17 L27 26" stroke="#2b2520" stroke-width=".8" opacity=".5"/></svg>`;
+}
+function houseSvg(k, h, w) {
+  const box = `width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"`;
+  if (k === 0) return `<svg viewBox="0 0 30 26" ${box}><rect x="6" y="12" width="18" height="12" fill="#dcc7a0" stroke="#7d5a3c" stroke-width="1"/><rect x="13" y="16" width="5" height="8" fill="#7d5a3c"/>
+    <path d="M2 14 Q4 4 15 3 Q26 4 28 14 Z" fill="#c9a35e" stroke="#8d6d34" stroke-width="1"/><path d="M6 10 Q15 6 24 10" stroke="#a8843f" fill="none"/></svg>`;
+  if (k === 1) return `<svg viewBox="0 0 34 28" ${box}><rect x="7" y="14" width="20" height="12" fill="#efe8da" stroke="#6e4c34" stroke-width="1"/><path d="M7 14 v12 M17 14 v12 M27 14 v12" stroke="#6e4c34" stroke-width="1.6"/>
+    <rect x="10" y="17" width="4" height="5" fill="#c8b48e"/><rect x="20" y="17" width="4" height="5" fill="#c8b48e"/>
+    <path d="M1 12 Q5 15 9 13 L25 13 Q29 15 33 12 L28 6 L6 6 Z" fill="#4d535c" stroke="#2f333a" stroke-width="1"/><path d="M6 6 L28 6" stroke="#2f333a" stroke-width="2"/></svg>`;
+  return `<svg viewBox="0 0 40 36" ${box}><rect x="5" y="31" width="30" height="4" fill="#bdb4a3"/><rect x="9" y="22" width="22" height="9" fill="#efe8da"/>
+    <path d="M10 22 v9 M16 22 v9 M24 22 v9 M30 22 v9" stroke="#a8433a" stroke-width="2"/>
+    <path d="M2 21 Q6 24 10 21 L30 21 Q34 24 38 21 L33 15 L7 15 Z" fill="#4d535c" stroke="#2f333a" stroke-width="1"/><rect x="11" y="11" width="18" height="5" fill="#3f7d6a"/>
+    <path d="M5 11 Q9 13 12 10 L28 10 Q31 13 35 11 L30 4 L10 4 Z" fill="#4d535c" stroke="#2f333a" stroke-width="1"/><path d="M10 4 L30 4" stroke="#2f333a" stroke-width="2"/></svg>`;
+}
+function renderCell(i, fresh) {
+  const s = G.cells[i], el = $('#c' + i); if (!el) return;
+  el.classList.toggle('owned', s.owner >= 0);
+  if (s.owner >= 0) { el.style.setProperty('--oc', PCOL[s.owner]); el.style.background = `color-mix(in srgb, ${PCOL[s.owner]} 32%, var(--paper))`; }
+  else { el.style.removeProperty('--oc'); el.style.background = ''; }
+  const pr = el.querySelector('.pr'); const c = CELLS[i];
+  if (pr && c.p) pr.textContent = `${s.owner >= 0 ? tollOf(i) : c.p}만`;
+  // owner tag on the outer corner
+  let tag = el.querySelector('.otag');
+  if (s.owner >= 0) {
+    if (!tag) { tag = document.createElement('div'); tag.className = 'otag'; el.appendChild(tag); }
+    tag.textContent = G.players[s.owner].name.slice(0, 1);
+    const r = rectOf(i), o = U * .05, sz = U * .42;
+    const pos = [{ right: o, bottom: o }, { left: o, bottom: o }, { left: o, top: o }, { right: o, top: o }][r.side];
+    tag.style.left = tag.style.right = tag.style.top = tag.style.bottom = '';
+    for (const k in pos) tag.style[k] = pos[k] + 'px';
+  } else if (tag) tag.remove();
+  if (c.t !== 'city') return;
+  // houses sit on the colour band and always fit inside the cell
+  let hs = el.querySelector('.hs2');
+  if (!hs) { hs = document.createElement('div'); hs.className = 'hs2'; el.appendChild(hs); }
+  const r = rectOf(i), bd = bandOf(i), vert = r.side === 1 || r.side === 3;
+  Object.assign(hs.style, { left: bd.x - r.x + 'px', top: bd.y - r.y + 'px', width: bd.w - 2 + 'px', height: bd.h - 2 + 'px', flexDirection: vert ? 'column' : 'row' });
+  const want = s.b.map((n, k) => Array(n).fill(k)).flat(), key = want.join(',');
+  if (key !== (hs.dataset.k || '')) {
+    const prev = (hs.dataset.k || '').split(',').filter(x => x !== '');
+    const n = Math.max(want.length, 1), thick = (vert ? bd.w : bd.h) - 3, len = (vert ? bd.h : bd.w) - 4;
+    const w = Math.min(thick * 1.25, len / n - 1), h = Math.min(thick, w * .9);
+    hs.innerHTML = want.map(k => houseSvg(k, h, w)).join('');
+    hs.querySelectorAll('svg').forEach((sv, k) => { if (!fresh || prev[k] == want[k]) sv.style.animation = 'none'; });
+    hs.dataset.k = key;
+  }
+}
+function placeTokens() {
+  const groups = {};
+  for (const p of G.players) if (!p.out) (groups[p.pos] = groups[p.pos] || []).push(p);
+  for (const p of G.players) {
+    const t = $('#t' + p.id); if (!t) continue;
+    t.style.display = p.out ? 'none' : '';
+    if (p.out || t.dataset.anim) continue;
+    const g = groups[p.pos], [x, y] = spotOf(p.pos, g.indexOf(p), g.length);
+    t.style.transform = `translate3d(${x}px,${y}px,0)`;
+    t.classList.toggle('cur', !G.over && p === cur() && !UI.busy);
+  }
+}
+function renderPlayers() {
+  $('#seats').innerHTML = G.players.map(p => {
+    const lands = owns(p).length, hs = G.cells.reduce((t, s) => t + (s.owner === p.id ? s.b[0] + s.b[1] + s.b[2] : 0), 0);
+    const bd = [];
+    if (p.charm) bd.push(['charm', '탈출 부적' + (p.charm > 1 ? ' ×' + p.charm : '')]);
+    if (p.free) bd.push(['free', '면제 부적' + (p.free > 1 ? ' ×' + p.free : '')]);
+    if (p.exile) bd.push(['ex', `유배 ${p.exile}번 남음`]);
+    if (p.ferry) bd.push(['fe', '나룻배 탈 차례']);
+    if (ON && ON.online && ON.online[p.id] === false && !p.out) bd.push(['ex', '연결 끊김']);
+    const [x, y, r] = seatPos(p);
+    return `<div class="pcard ${!G.over && p === cur() ? 'cur' : ''} ${p.out ? 'out' : ''}" id="p${p.id}"
+      style="--pc:${PCOL[p.id]};width:${CARD_W}px;left:${x - CARD_W / 2}px;top:${y - CARD_H / 2}px;height:${CARD_H}px;transform:rotate(${r}deg)">
+      <div class="r1"><span class="who">${esc(p.name)}${p.ai ? '<i>컴</i>' : ''}</span><span class="money">${p.out ? '파산' : fmt(p.shown ?? p.money)}</span></div>
+      <div class="r2"><span>땅 ${lands}</span><span>집 ${hs}</span><span>${p.laps}바퀴</span></div>
+      ${bd.length && !p.out ? `<div class="badges">${bd.map(b => `<span class="badge ${b[0]}">${b[1]}</span>`).join('')}</div>` : ''}</div>`;
+  }).join('');
+  $('#roundTxt').textContent = G.laps ? `${Math.min(...alive().map(q => q.laps)) + 1} / ${G.laps}바퀴` : `${Math.min(...alive().map(q => q.laps)) + 1}바퀴째`;
+  $('#store').textContent = `곳간 ${fmt(G.store)}`;
+}
+function renderAll() { CELLS.forEach((_, i) => renderCell(i)); renderPlayers(); placeTokens(); }
+function log(msg) {
+  emit({ t: 'log', msg });
+  G.log.push(msg); if (G.log.length > 40) G.log.shift();
+  $('#log').innerHTML = G.log.slice(-3).map(m => `<div>${m}</div>`).join('');
+}
+
+// ---------- board turning ----------
+function turnBoard(seat, instant) {
+  if (!G.rot || ON) seat = 0; // online: everyone reads the board the right way up; my card sits at the bottom
+  const target = SEAT_ANG[seat];
+  let a = UI.rz; let d = ((target - a) % 360 + 540) % 360 - 180; a += d; UI.rz = a;
+  const b = $('#board');
+  if (instant) { b.style.transition = 'none'; b.style.setProperty('--rz', a + 'deg'); void b.offsetWidth; b.style.transition = ''; }
+  else b.style.setProperty('--rz', a + 'deg');
+  $('#mrot').style.transform = `rotate(${target}deg)`;
+  return Math.abs(d) > 1 && !instant;
+}
+
+// ---------- motion helpers ----------
+function anim(dur, fn) { dur *= SPEED; return new Promise(res => { const t0 = performance.now(); const step = now => { const k = dur > 0 ? clamp((now - t0) / dur, 0, 1) : 1; fn(k); k < 1 ? requestAnimationFrame(step) : res(); }; requestAnimationFrame(step); }); }
+const easeOut = k => 1 - Math.pow(1 - k, 3);
+async function hop(p, from, to, ms) {
+  emit({ t: 'hop', pid: p.id, from, to, ms });
+  const t = $('#t' + p.id); t.dataset.anim = 1;
+  const g = G.players.filter(q => !q.out && q.pos === to && q !== p);
+  const [x0, y0] = t._xy || spotOf(from), [x1, y1] = spotOf(to, g.length, g.length + 1);
+  const H = U * 1.6, bb = t.querySelector('.bb'), sh = t.querySelector('.sh');
+  await anim(ms, k => {
+    const e = easeOut(k), x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e, z = Math.sin(Math.PI * k) * H;
+    t.style.transform = `translate3d(${x}px,${y}px,${z}px)`;
+    sh.style.opacity = 1 - Math.sin(Math.PI * k) * .6;
+  });
+  t._xy = [x1, y1];
+  // squash on landing
+  bb.animate([{ scale: '1 1' }, { scale: '1.12 .84' }, { scale: '1 1' }], { duration: 160, easing: 'ease-out' });
+  delete t.dataset.anim;
+}
+function floatAt(p, txt, col) {
+  emit({ t: 'float', pid: p.id, txt, col });
+  const t = $('#t' + p.id); if (!t) return;
+  const s = document.createElement('div'); s.className = 'ftxt'; s.textContent = txt; if (col) s.style.background = col;
+  t.querySelector('.bb').appendChild(s); setTimeout(() => s.remove(), 1700);
+}
+function bigText(txt) {
+  emit({ t: 'big', txt });
+  const el = $('#bigTxt'); el.textContent = txt; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+}
+function appXY(el) {
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  return PORTRAIT ? [y, innerWidth - x] : [x, y];
+}
+function flyCoins(fromEl, toEl, n) {
+  if (!fromEl || !toEl) return;
+  emit({ t: 'coins', f: fromEl.id, to: toEl.id, n });
+  const [x0, y0] = appXY(fromEl), [x1, y1] = appXY(toEl), app = $('#app');
+  const cnt = clamp(Math.ceil(n / 15), 2, 8);
+  for (let k = 0; k < cnt; k++) {
+    const c = document.createElement('div'); c.className = 'coin'; c.style.left = x0 + 'px'; c.style.top = y0 + 'px'; app.appendChild(c);
+    const mx = (x0 + x1) / 2 + (Math.random() - .5) * 80, my = Math.min(y0, y1) - 40 - Math.random() * 40;
+    c.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 0 }, { transform: `translate(${mx - x0}px,${my - y0}px) scale(1.1)`, opacity: 1, offset: .45 },
+      { transform: `translate(${x1 - x0}px,${y1 - y0}px) scale(.7)`, opacity: .9 }], { duration: 650, delay: k * 70, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'both' })
+      .onfinish = () => c.remove();
+  }
+}
+// money: change, count up on the card, float over the token
+function setMoney(p, d) {
+  if (!d) return;
+  emit({ t: 'money', pid: p.id, d });
+  const from = p.shown ?? p.money; p.money += d; p.shown = from;
+  const el = $('#p' + p.id); if (el) {
+    const s = document.createElement('div'); s.className = 'mchange'; s.style.color = d > 0 ? '#3f7d55' : '#a8433a'; s.textContent = (d > 0 ? '+' : '') + fmt(d); el.appendChild(s); setTimeout(() => s.remove(), 1600);
+  }
+  const to = p.money;
+  anim(600, k => { p.shown = Math.round(from + (to - from) * easeOut(k)); const m = $('#p' + p.id + ' .money'); if (m && !p.out) m.textContent = fmt(p.shown); }).then(() => { delete p.shown; });
+}
+function give(p, n) { if (!n) return; setMoney(p, n); flyCoins($('#diceBox'), $('#p' + p.id), n); floatAt(p, '+' + fmt(n), '#3f7d55'); sfx('coin'); }
+function toStore(p, n) {
+  if (n <= 0) return Promise.resolve();
+  return pay(p, n, null, true);
+}
+async function everyone(p, n) {
+  for (const q of alive()) {
+    if (q === p) continue;
+    if (n > 0) await pay(q, n, p); else await pay(p, -n, q);
+    if (p.out) return;
+  }
+}
+async function halfSale(p) {
+  const mine = owns(p).sort((a, b) => cellValue(b) - cellValue(a));
+  if (!mine.length) { await info('흉년 반값 처분', '팔 땅이 없어서 그냥 지나가요.'); return; }
+  const i = mine[0], v = Math.floor(cellValue(i) / 2);
+  G.cells[i] = { owner: -1, b: [0, 0, 0] }; renderCell(i, true); setMoney(p, v); sfx('pay');
+  log(`${esc(p.name)}: ${eul(CELLS[i].n)} 반값 ${fmt(v)}에 팔았어요.`);
+}
+
+// ---------- dice ----------
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const FACE_TF = { 1: 'translateZ(var(--h))', 6: 'rotateY(180deg) translateZ(var(--h))', 3: 'rotateY(90deg) translateZ(var(--h))', 4: 'rotateY(-90deg) translateZ(var(--h))', 2: 'rotateX(90deg) translateZ(var(--h))', 5: 'rotateX(-90deg) translateZ(var(--h))' };
+const SHOW = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
+const DR = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
+function makeDie(el) {
+  el.innerHTML = [1, 2, 3, 4, 5, 6].map(v => `<div class="f ${v === 1 ? 'one' : ''}" style="transform:${FACE_TF[v]}">${Array.from({ length: 9 }, (_, k) => `<i class="${PIPS[v].includes(k) ? 'on' : ''}"></i>`).join('')}</div>`).join('') + '';
+}
+function showDie(k, v, spin) {
+  const d = DR[k], [sx, sy] = SHOW[v];
+  const turnsX = spin ? 2 + Math.floor(Math.random() * 2) : 0, turnsY = spin ? 2 + Math.floor(Math.random() * 2) : 0;
+  const nx = Math.ceil((d.x - sx) / 360) * 360 + sx + turnsX * 360, ny = Math.ceil((d.y - sy) / 360) * 360 + sy + turnsY * 360;
+  d.x = nx; d.y = ny;
+  $('#d' + k).style.transform = `rotateX(${nx}deg) rotateY(${ny}deg)`;
+}
+async function rollDice(forced) {
+  const a = forced?.[0] || 1 + Math.floor(Math.random() * 6), b = forced?.[1] || 1 + Math.floor(Math.random() * 6);
+  emit({ t: 'dice', a, b });
+  return diceAnim(a, b);
+}
+async function diceAnim(a, b) {
+  sfx('dice', true); $('#diceBox').classList.remove('dbl');
+  const box = $('#diceBox');
+  box.animate([{ translate: '0 0' }, { translate: '0 -36px' }, { translate: '0 0' }, { translate: '0 -8px' }, { translate: '0 0' }], { duration: 950, easing: 'ease-out' });
+  showDie(0, a, true); showDie(1, b, true);
+  await sleep(1000);
+  if (a === b) box.classList.add('dbl');
+  return [a, b];
+}
+
+// ---------- turn flow ----------
+function setActs(btns, txt) {
+  $('#turnTxt').innerHTML = txt || '';
+  const a = $('#acts'); a.innerHTML = '';
+  for (const b of btns) {
+    const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.t;
+    if (b.dis) el.disabled = true;
+    el.onclick = () => { if (UI.busy && !b.always) return; sfx('tap'); b.f(); }; a.appendChild(el);
+  }
+}
+const nameTag = p => `<b style="color:${lighten(PCOL[p.id])}">${esc(p.name)}</b>`;
+function lighten(h) { const n = parseInt(h.slice(1), 16); const f = v => Math.round(v + (255 - v) * .45); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+
+async function startTurn() {
+  if (G.over) return showEnd();
+  const p = cur();
+  UI.busy = true; setActs([], `${nameTag(p)}의 차례`);
+  renderAll();
+  if (turnBoard(p.seat)) await sleep(1000);
+  UI.busy = false; renderAll();
+  if (ON && !isActive()) { waitTurn(); return; }
+  if (ON) { if (G.phase === 'act') { G.phase = 'roll'; return endTurn(false); } G.phase = 'roll'; }
+  if (p.ferry) {
+    UI.pick = true; document.querySelectorAll('.cell').forEach((c, i) => { if (i !== 30) c.classList.add('pick'); });
+    setActs([{ t: '배 안 타고 주사위', cls: 'sub', f: () => { p.ferry = false; clearPick(); doRoll(); } }], `${nameTag(p)}의 차례<br>나룻배로 갈 칸을 눌러요`);
+    if (p.ai) { await sleep(700); onCellClick(aiFerryPick(p)); }
+    return;
+  }
+  if (p.exile) {
+    const btns = [{ t: '주사위 (같은 눈이면 탈출)', f: () => exileRoll() }];
+    if (p.charm) btns.push({ t: '탈출 부적 쓰기', cls: 'blue', f: () => useCharm() });
+    setActs(btns, `${nameTag(p)}의 차례<br>유배 ${4 - p.exile}일째`);
+    if (p.ai) { await sleep(700); p.charm ? useCharm() : exileRoll(); }
+    return;
+  }
+  setActs([{ t: '주사위 굴리기', f: () => doRoll() }], `${nameTag(p)}의 차례`);
+  if (p.ai) { await sleep(650); doRoll(); }
+}
+function clearPick() { UI.pick = false; document.querySelectorAll('.cell.pick').forEach(c => c.classList.remove('pick')); }
+function useCharm() { const p = cur(); p.charm--; p.exile = 0; log(`${esc(p.name)}: 탈출 부적으로 풀려났어요.`); floatAt(p, '탈출!'); renderPlayers(); doRoll(); }
+
+async function exileRoll() {
+  const p = cur(); UI.busy = true; G.phase = 'act'; setActs([], `${nameTag(p)}의 차례`); placeTokens();
+  const [a, b] = await rollDice();
+  if (a === b) {
+    p.exile = 0; bigText('같은 눈! 귀양이 풀렸어요'); log(`${esc(p.name)}: 같은 눈으로 유배지에서 풀려났어요.`); renderPlayers();
+    await moveSteps(p, a + b); await resolve(p); return endTurn(false);
+  }
+  p.exile--;
+  log(p.exile ? `${esc(p.name)}: 아직 유배 중이에요. (${p.exile}번 남음)` : `${esc(p.name)}: 유배가 끝났어요. 다음 차례부터 움직여요.`);
+  floatAt(p, p.exile ? `${p.exile}번 남음` : '다음엔 출발');
+  renderPlayers(); await sleep(700); endTurn(false);
+}
+async function doRoll() {
+  const p = cur(); UI.busy = true; G.phase = 'act'; setActs([], `${nameTag(p)}의 차례`); placeTokens();
+  const [a, b] = await rollDice(UI.force); UI.force = null;
+  const dbl = a === b;
+  if (dbl) {
+    G.dbl++;
+    if (G.dbl >= 3) { bigText('같은 눈 세 번! 귀양 가요'); log(`${esc(p.name)}: 같은 눈이 세 번 나와 귀양을 가요.`); G.dbl = 0; await sleep(700); await sendExile(p); return endTurn(false); }
+    bigText('같은 눈! 한 번 더');
+  } else G.dbl = 0;
+  log(`${esc(p.name)}: ${a} + ${b} = ${a + b}`);
+  await moveSteps(p, a + b);
+  await resolve(p);
+  endTurn(dbl && !p.exile && !p.out);
+}
+async function onCellClick(i) {
+  if (!UI.pick) { if (!UI.busy && G && !G.over && !$('#modal').classList.contains('on')) showCellInfo(i); return; }
+  if (i === 30) return;
+  const p = cur(); clearPick(); p.ferry = false; UI.busy = true; G.phase = 'act'; setActs([], `${nameTag(p)}의 차례`); placeTokens();
+  const ship = G.cells[32].owner;
+  const owner = ship >= 0 && ship !== p.id && !G.players[ship].out ? G.players[ship] : null;
+  log(`${esc(p.name)}: 나룻배를 타고 ${ro(CELLS[i].n)} 가요.`);
+  if (owner) await pay(p, FERRY_FARE, owner); else if (ship !== p.id) await pay(p, FERRY_FARE, null);
+  if (p.out) return endTurn(false);
+  await moveSteps(p, (i - p.pos + NC) % NC, true);
+  await resolve(p);
+  endTurn(false);
+}
+
+// ---------- movement ----------
+async function moveSteps(p, n, fast = false) {
+  const dir = Math.sign(n);
+  for (let k = 0; k < Math.abs(n); k++) {
+    const from = p.pos; p.pos = (p.pos + dir + NC) % NC;
+    sfx('step');
+    await hop(p, from, p.pos, fast ? 120 : 230);
+    if (dir > 0 && p.pos === 0) passStart(p);
+  }
+  const ce = $('#c' + p.pos); ce.classList.remove('flash'); void ce.offsetWidth; ce.classList.add('flash');
+  placeTokens();
+  await sleep(160);
+}
+function passStart(p) {
+  p.laps++; give(p, SALARY); log(`${esc(p.name)}: 출발을 지나 녹봉 ${SALARY}만을 받아요.`); renderPlayers();
+}
+async function jumpTo(p, i) { await moveSteps(p, (i - p.pos + NC) % NC, true); await resolve(p, true); }
+async function sendExile(p) {
+  emit({ t: 'exile', pid: p.id });
+  await exileAnim(p);
+  p.pos = 10; p.exile = 3; G.dbl = 0; placeTokens();
+  floatAt(p, '귀양!', '#2b2520');
+  log(`${esc(p.name)}: 유배지로 가요. 세 번 쉬어요.`); renderPlayers(); await sleep(300);
+}
+async function exileAnim(p) {
+  const t = $('#t' + p.id), [x, y] = spotOf(10);
+  t.dataset.anim = 1; const [x0, y0] = t._xy || spotOf(p.pos);
+  sfx('bad');
+  await anim(700, k => { const e = easeOut(k); t.style.transform = `translate3d(${x0 + (x - x0) * e}px,${y0 + (y - y0) * e}px,${Math.sin(Math.PI * k) * U * 3}px)`; });
+  t._xy = [x, y]; delete t.dataset.anim;
+}
+
+// ---------- landing ----------
+async function resolve(p, fromCard = false) {
+  const i = p.pos, c = CELLS[i], s = G.cells[i];
+  if (p.out) return;
+  if (c.t === 'city' || c.t === 'lm' || c.t === 'tr') {
+    if (s.owner < 0) await offerBuy(p, i);
+    else if (s.owner === p.id) { if (c.t === 'city') await offerBuild(p, i); }
+    else await payToll(p, i);
+  } else if (c.t === 'bok') await drawCard(p);
+  else if (c.t === 'tax') { await info(c.n, `나라에 세금 ${TAX}만을 내요. 낸 돈은 곳간에 모여요.`, '#2b2520', p); await pay(p, TAX, null, true); log(`${esc(p.name)}: 세금 ${TAX}만을 냈어요.`); }
+  else if (c.t === 'store') {
+    const n = G.store; G.store = 0;
+    if (n > 0) { await info('곳간', `곳간에 모인 ${fmt(n)}을 모두 받아요!`, '#c9952f', p); give(p, n); log(`${esc(p.name)}: 곳간에서 ${fmt(n)}을 받았어요.`); }
+    else await info('곳간', '곳간이 비어 있어요.', '#c9952f', p);
+  } else if (c.t === 'exile') { if (!p.exile) { await sendExile(p); } }
+  else if (c.t === 'ferry') { p.ferry = true; await info('나루터', `다음 차례에 가고 싶은 칸을 골라 배를 타고 가요. 뱃삯 ${FERRY_FARE}만은 거북선 주인에게 내요.`, '#2f527c', p); log(`${esc(p.name)}: 나루터에 도착했어요.`); }
+  renderAll(); save();
+}
+
+// ---------- cards & dialogs ----------
+function geoBox(i) { const g = GEO[CELLS[i].n]; return g ? `<div class="geo"><b>한국지리 · ${g[0]}</b><br>${g[1]}</div>` : ''; }
+function topCol(i) { const c = CELLS[i]; return c.g ? GROUPS[c.g].c : c.t === 'lm' ? '#a8433a' : c.t === 'tr' ? '#2f527c' : '#2b2520'; }
+function kindOf(i) { const c = CELLS[i]; return c.t === 'city' ? GROUPS[c.g].n : c.t === 'lm' ? '명소' : c.t === 'tr' ? '탈것' : ''; }
+function tollTable(i) {
+  const c = CELLS[i], s = G.cells[i];
+  if (c.t !== 'city') return `<table><tr><td>통행료 (집을 지을 수 없어요)</td><td>${c.toll}만</td></tr></table>`;
+  const rows = [['땅만', landToll(c.p), '']].concat(BLD.map(b => [`${b.n} 한 채`, bToll(c.p, b), `짓는 값 ${bCost(c.p, b)}만`]));
+  return `<table>${rows.map(r => `<tr><td>${r[0]} <span class="muted">${r[2]}</span></td><td>+${r[1]}만</td></tr>`).join('')}
+    ${s.owner >= 0 ? `<tr class="now"><td>지금 통행료</td><td>${tollOf(i)}만</td></tr>` : ''}</table>`;
+}
+function modal(html, top, cls, local) {
+  if (!local) emit({ t: 'modal', html, top, cls });
+  UI.mirror = false;
+  return new Promise(res => {
+    const m = $('#modal'), c = $('#mcard'); m.classList.remove('mirror');
+    c.className = 'card ' + (cls || ''); void c.offsetWidth;
+    c.innerHTML = (top ? `<div class="top" style="background:${top}"></div>` : '') + html;
+    m.classList.add('on');
+    c.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { if (b.disabled) return; sfx('tap'); m.classList.remove('on'); if (!local) emit({ t: 'mclose' }); res(b.dataset.v); });
+    c._res = res;
+  });
+}
+// AI presses a button in the open card after a moment
+async function aiPress(v) { await sleep(800); const b = $(`#mcard [data-v="${v}"]`) || $('#mcard [data-v]:not([disabled])'); b && b.click(); }
+function info(title, txt, top, p) { const pr = modal(`<h2>${title}</h2><p>${txt}</p><div class="row"><button class="btn" data-v="ok">확인</button></div>`, top); if (p?.ai) aiPress('ok'); return pr; }
+async function showCellInfo(i) {
+  const c = CELLS[i], s = G.cells[i];
+  const owner = s.owner >= 0 ? G.players[s.owner] : null;
+  let body = `<h2>${c.n}${kindOf(i) ? `<small>${kindOf(i)}${c.p ? ' · 땅값 ' + c.p + '만' : ''}</small>` : ''}</h2>`;
+  if (c.p) body += `<p>${owner ? `주인: <b style="color:${PCOL[owner.id]}">${esc(owner.name)}</b>` : '아직 주인이 없어요.'}</p>` + tollTable(i);
+  if (c.t === 'bok') body += `<p>좋은 일, 나쁜 일이 적힌 쪽지를 한 장 뽑아요.</p>`;
+  if (c.f) body += `<div class="fact"><b>알고 가기</b>${c.f}</div>`;
+  body += geoBox(i);
+  body += `<div class="row"><button class="btn sub" data-v="ok">닫기</button></div>`;
+  await modal(body, topCol(i), '', true);
+}
+
+function buildPicker(i, withLand, p) {
+  // returns html + wires steppers; resolves through modal
+  const c = CELLS[i], s = G.cells[i];
+  const canBuild = c.t === 'city' && p.laps >= 1;
+  const opts = canBuild ? BLD.map((b, k) => ({ k, b, left: b.max - s.b[k] })).filter(o => o.left > 0) : [];
+  return { opts, canBuild, html: (withLand ? `<div class="opt"><span class="nm2">땅</span><span class="tl">${c.t === 'city' ? '통행 +' + landToll(c.p) : ''}</span><span class="c">${c.p}만</span><span class="step"><span>✓</span></span></div>` : '') +
+    opts.map(o => `<div class="opt"><span class="nm2">${o.b.n} <span class="muted">(최대 ${o.left})</span></span><span class="tl">통행 +${bToll(c.p, o.b)}</span><span class="c">${bCost(c.p, o.b)}만</span>
+      <span class="step"><button data-k="${o.k}" data-d="-1">−</button><span id="q${o.k}">0</span><button data-k="${o.k}" data-d="1">+</button></span></div>`).join('') };
+}
+function wirePicker(i, withLand, p, opts) {
+  const c = CELLS[i], q = [0, 0, 0];
+  const total = () => (withLand ? c.p : 0) + q.reduce((t, n, k) => t + n * bCost(c.p, BLD[k]), 0);
+  const upd = () => {
+    const t = total(); $('#tot').textContent = fmt(t);
+    const tl = c.t !== 'city' ? c.toll : landToll(c.p) + BLD.reduce((a, b, k) => a + (G.cells[i].b[k] + q[k]) * bToll(c.p, b), 0);
+    const te = $('#tollAfter'); if (te) te.textContent = fmt(tl);
+    const ok = $('#mcard [data-v="buy"]'); if (ok) ok.disabled = t > p.money || t === 0;
+    opts.forEach(o => { const [m, pl] = document.querySelectorAll(`#mcard [data-k="${o.k}"]`); m.disabled = q[o.k] <= 0; pl.disabled = q[o.k] >= o.left; $('#q' + o.k).textContent = q[o.k]; });
+    $('#mcard').dataset.q = q.join(',');
+  };
+  document.querySelectorAll('#mcard [data-k]').forEach(b => b.onclick = () => { q[+b.dataset.k] += +b.dataset.d; sfx('tap'); upd(); });
+  upd();
+  return { q, set: (k, n) => { q[k] = n; upd(); } };
+}
+async function offerBuy(p, i) {
+  const c = CELLS[i];
+  const pk = buildPicker(i, true, p);
+  const note = c.t !== 'city' ? '집은 지을 수 없지만 통행료가 정해져 있어요.' : pk.canBuild ? '땅과 함께 집도 지을 수 있어요.' : '집은 출발을 한 번 지난 뒤부터 지을 수 있어요.';
+  const pr = modal(`<h2>${c.n}<small>${kindOf(i)} · 땅값 ${c.p}만</small></h2>
+    <p>주인 없는 땅이에요. ${note}</p>${pk.html}<div class="tot"><span>내는 돈</span><span id="tot"></span></div>
+    <div class="tot toll"><span>남이 서면 받는 통행료</span><span id="tollAfter"></span></div>
+    <p class="muted">가진 돈 ${fmt(p.money)}</p>
+    ${geoBox(i)}
+    <div class="row"><button class="btn" data-v="buy">사기</button><button class="btn sub" data-v="no">지나가기</button></div>`, topCol(i));
+  const w = wirePicker(i, true, p, pk.opts);
+  if (p.ai) aiBuy(p, i, true, pk.opts, w);
+  const v = await pr;
+  if (v !== 'buy') { log(`${esc(p.name)}: ${eul(c.n)} 사지 않았어요.`); return; }
+  const q = $('#mcard').dataset.q.split(',').map(Number);
+  await doBuy(p, i, true, q);
+}
+async function offerBuild(p, i) {
+  const c = CELLS[i];
+  if (p.laps < 1) { floatAt(p, '내 땅'); return; }
+  const pk = buildPicker(i, false, p);
+  if (!pk.opts.length) { floatAt(p, '다 지었어요'); return; }
+  const pr = modal(`<h2>${c.n}<small>내 땅 · 지금 통행료 ${tollOf(i)}만</small></h2>
+    <p>집을 더 지을까요?</p>${pk.html}<div class="tot"><span>내는 돈</span><span id="tot"></span></div>
+    <div class="tot toll"><span>지으면 받는 통행료</span><span id="tollAfter"></span></div><p class="muted">가진 돈 ${fmt(p.money)}</p>
+    <div class="row"><button class="btn" data-v="buy">짓기</button><button class="btn sub" data-v="no">그만두기</button></div>`, topCol(i));
+  const w = wirePicker(i, false, p, pk.opts);
+  if (p.ai) aiBuy(p, i, false, pk.opts, w);
+  const v = await pr;
+  if (v !== 'buy') return;
+  const q = $('#mcard').dataset.q.split(',').map(Number);
+  await doBuy(p, i, false, q);
+}
+async function doBuy(p, i, land, q) {
+  const c = CELLS[i], s = G.cells[i];
+  const cost = (land ? c.p : 0) + q.reduce((t, n, k) => t + n * bCost(c.p, BLD[k]), 0);
+  if (cost > p.money) return;
+  setMoney(p, -cost); flyCoins($('#p' + p.id), $('#diceBox'), cost);
+  if (land) s.owner = p.id;
+  q.forEach((n, k) => s.b[k] += n);
+  sfx(q.some(n => n) ? 'build' : 'buy');
+  renderCell(i, true); renderPlayers();
+  const what = [land ? '땅' : '', ...q.map((n, k) => n ? `${BLD[k].n}${n > 1 ? ' ' + n + '채' : ''}` : '')].filter(Boolean).join(', ');
+  floatAt(p, land ? '샀어요!' : '지었어요!', PCOL[p.id]);
+  log(`${esc(p.name)}: ${c.n}에 ${what}${land && !q.some(n => n) ? '을' : ''} ${land ? '샀어요' : '지었어요'} (${fmt(cost)}).`);
+}
+async function payToll(p, i) {
+  const c = CELLS[i], o = G.players[G.cells[i].owner], t = tollOf(i);
+  if (o.out) return;
+  if (p.free) {
+    p.free--; floatAt(p, '면제 부적!', '#2f527c');
+    await info(c.n, `${esc(o.name)}의 땅이에요. 통행료 면제 부적을 써서 ${t}만을 안 내요.`, topCol(i), p);
+    log(`${esc(p.name)}: 면제 부적으로 ${c.n} 통행료를 안 냈어요.`); return;
+  }
+  const pr = modal(`<h2>${c.n}<small>${esc(o.name)}의 땅</small></h2>
+    <p>통행료 <b style="font-size:20px">${t}만</b>을 ${esc(o.name)}에게 내요.</p>
+    <div class="row"><button class="btn" data-v="ok">내기</button></div>`, topCol(i));
+  if (p.ai) aiPress('ok');
+  await pr;
+  await pay(p, t, o);
+  if (!p.out) log(`${esc(p.name)}: ${c.n} 통행료 ${t}만을 ${esc(o.name)}에게 냈어요.`);
+}
+
+// pay n to player `to`, or to the 곳간 (store) or the bank; sell if short; bankrupt if still short
+async function pay(p, n, to, store = false) {
+  if (p.out || n <= 0) return;
+  if (p.money < n) await raise(p, n);
+  const paid = Math.min(n, Math.max(0, p.money));
+  setMoney(p, -paid); sfx('pay');
+  floatAt(p, '-' + fmt(paid), '#a8433a');
+  if (to) { setMoney(to, paid); flyCoins($('#p' + p.id), $('#p' + to.id), paid); }
+  else flyCoins($('#p' + p.id), $('#diceBox'), paid);
+  if (store) G.store += paid;
+  renderPlayers();
+  if (paid < n) await bankrupt(p, to);
+}
+async function raise(p, need) {
+  const mine = owns(p);
+  const total = p.money + mine.reduce((t, i) => t + Math.floor(cellValue(i) / 2), 0);
+  if (total < need) {
+    // even selling everything is not enough
+    for (const i of mine) { G.cells[i] = { owner: -1, b: [0, 0, 0] }; renderCell(i, true); }
+    p.money = total; renderPlayers(); return;
+  }
+  let chosen;
+  if (p.ai || (ON && p.uid !== ON.uid)) {
+    chosen = []; let m = p.money;
+    for (const i of mine.sort((a, b) => cellValue(a) - cellValue(b))) { if (m >= need) break; chosen.push(i); m += Math.floor(cellValue(i) / 2); }
+  } else {
+    const pr = modal(`<h2>돈이 모자라요<small>${esc(p.name)}</small></h2>
+      <p>${fmt(need)}을 내야 하는데 ${fmt(p.money)}밖에 없어요. 나라에 반값으로 팔 땅을 골라요. (땅 위의 집도 같이 팔려요)</p>
+      ${mine.map(i => `<label class="sell"><input type="checkbox" value="${i}"><span>${CELLS[i].n}</span><span class="v">${fmt(Math.floor(cellValue(i) / 2))}</span></label>`).join('')}
+      <div class="tot"><span>판 뒤 가진 돈</span><span id="sellTot">${fmt(p.money)}</span></div>
+      <div class="row"><button class="btn" data-v="sell" disabled>팔기</button></div>`, '#2b2520');
+    const upd = () => {
+      const sel = [...document.querySelectorAll('#mcard .sell input:checked')].map(x => +x.value);
+      const m = p.money + sel.reduce((t, i) => t + Math.floor(cellValue(i) / 2), 0);
+      $('#sellTot').textContent = fmt(m); $('#mcard [data-v="sell"]').disabled = m < need; $('#mcard').dataset.sel = sel.join(',');
+    };
+    document.querySelectorAll('#mcard .sell input').forEach(x => x.onchange = upd);
+    await pr;
+    chosen = ($('#mcard').dataset.sel || '').split(',').filter(Boolean).map(Number);
+  }
+  let got = 0;
+  for (const i of chosen) { got += Math.floor(cellValue(i) / 2); G.cells[i] = { owner: -1, b: [0, 0, 0] }; renderCell(i, true); }
+  setMoney(p, got);
+  log(`${esc(p.name)}: ${chosen.map(i => CELLS[i].n).join(', ')}${chosen.length ? eul(CELLS[chosen[chosen.length - 1]].n).slice(-1) : ''} 반값에 팔았어요.`);
+  renderPlayers();
+}
+async function bankrupt(p, to) {
+  p.out = true; p.money = 0; p.ferry = false;
+  G.cells.forEach(c => { if (c.owner === p.id) { c.owner = -1; c.b = [0, 0, 0]; } });
+  sfx('bad'); renderAll(); CELLS.forEach((_, i) => renderCell(i, true));
+  await info('파산', `${iga(esc(p.name))} 더는 낼 돈이 없어 판에서 나가요.`, '#2b2520', cur());
+  log(`${esc(p.name)}: 파산했어요.`);
+  if (alive().length <= 1) G.over = true;
+}
+
+async function quiz(p) {
+  const [q, opts, ans] = QUIZ[Math.floor(Math.random() * QUIZ.length)];
+  const pr = modal(`<div class="quiz"><h2>한국지리 문제</h2><p style="font-size:16px">${q}</p>
+    ${opts.map((o, k) => `<button class="qo" data-q="${k}">${o}</button>`).join('')}<p class="muted" id="qres" style="min-height:1.4em"></p>
+    <div class="row"><button class="btn" data-v="ok" style="visibility:hidden" id="qok">확인</button></div></div>`, '#3f7d55');
+  let picked = -1;
+  const pick = k => {
+    if (picked >= 0) return; picked = k;
+    document.querySelectorAll('#mcard .qo').forEach((b, j) => { if (j === ans) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
+    $('#qres').textContent = k === ans ? '맞았어요! 상금 15만' : `아쉬워요. 답은 「${opts[ans]}」예요.`;
+    sfx(k === ans ? 'coin' : 'bad'); $('#qok').style.visibility = 'visible';
+    if (p.ai) aiPress('ok');
+  };
+  document.querySelectorAll('#mcard .qo').forEach(b => b.onclick = () => pick(+b.dataset.q));
+  if (p.ai) setTimeout(() => pick(Math.random() < .65 ? ans : (ans + 1) % opts.length), 1200 * SPEED);
+  await pr;
+  if (picked === ans) { give(p, 15); log(`${esc(p.name)}: 지리 문제를 맞혀 15만을 받았어요.`); }
+  else log(`${esc(p.name)}: 지리 문제를 틀렸어요.`);
+}
+async function drawCard(p) {
+  if (!G.deck.length) G.deck = shuffle(DECK.map((_, i) => i));
+  const k = G.deck.pop(), c = DECK[k];
+  sfx('card');
+  const pr = modal(`<div class="bok-card"><svg class="seal" viewBox="0 0 40 40">${pouchSvg()}</svg><h2 style="justify-content:center">${c.n}</h2><p>${c.d}</p>
+    <div class="row"><button class="btn" data-v="ok">확인</button></div></div>`, '#a8433a', 'flip');
+  if (p.ai) aiPress('ok');
+  await pr;
+  log(`${esc(p.name)}: 복주머니 「${c.n}」`);
+  await c.f(p);
+  renderAll();
+}
+
+// ---------- computer players ----------
+function aiBuy(p, i, land, opts, w) {
+  const c = CELLS[i]; const reserve = 90;
+  let budget = p.money - reserve - (land ? c.p : 0);
+  if (land && p.money - c.p < 25) { aiPressDelayed('no'); return; }
+  for (const o of [...opts].reverse()) {
+    const cost = bCost(c.p, o.b);
+    let n = 0; while (n < o.left && budget - cost >= 0) { budget -= cost; n++; }
+    if (n) w.set(o.k, n);
+  }
+  const anything = land || $('#mcard').dataset.q.split(',').some(x => +x);
+  aiPressDelayed(anything ? 'buy' : 'no');
+}
+function aiPressDelayed(v) { setTimeout(() => { const b = $(`#mcard [data-v="${v}"]:not([disabled])`) || $('#mcard [data-v="no"]'); b && b.click(); }, 1100 * SPEED); }
+function aiFerryPick(p) {
+  // the priciest unowned place, else start
+  let best = 0, bv = -1;
+  CELLS.forEach((c, i) => { if (c.p && G.cells[i].owner < 0 && c.p <= p.money - 20 && c.p > bv) { bv = c.p; best = i; } });
+  return best;
+}
+
+// ---------- end of turn ----------
+function endTurn(again) {
+  const wasActive = ON && isActive();
+  if (alive().length <= 1) G.over = true;
+  if (G.laps && alive().every(q => q.laps >= G.laps)) G.over = true;
+  if (!G.over && (!again || cur().out)) {
+    G.dbl = 0;
+    do { G.turn = (G.turn + 1) % G.players.length; } while (cur().out);
+  }
+  G.phase = 'roll';
+  if (ON) { if (wasActive) { save(true); ON.net.pushEv(ON.code, { t: 'turn', s: JSON.stringify(G), from: ON.uid }); } }
+  else save();
+  if (G.over) return showEnd();
+  startTurn();
+}
+async function showEnd() {
+  G.over = true; save(); setActs([]); renderAll();
+  const rank = [...G.players].sort((a, b) => (a.out - b.out) || assets(b) - assets(a));
+  const w = rank[0];
+  sfx('win'); bigText(`${w.name} 우승!`);
+  const v = await modal(`<h2>유람 끝!</h2><p><b style="color:${PCOL[w.id]}">${esc(w.name)}</b>${iga(esc(w.name)).slice(-1)} 팔도 갑부가 되었어요.</p>
+    <table>${rank.map((q, k) => `<tr class="${k === 0 ? 'now' : ''}"><td>${k + 1}. ${esc(q.name)}</td><td>${q.out ? '파산' : '재산 ' + fmt(assets(q))}</td></tr>`).join('')}</table>
+    <p class="muted">재산 = 가진 돈 + 땅값 + 지은 집값</p>
+    <div class="row"><button class="btn" data-v="new">새 판</button><button class="btn sub" data-v="see">판 보기</button></div>`, '#c9952f', '', true);
+  const again = () => { if (ON) leaveOnline(true); else try { localStorage.removeItem(SAVE_KEY); } catch (e) {} showStart(); };
+  if (v === 'new') again(); else setActs([{ t: '새 판', f: again }], '유람이 끝났어요');
+}
+
+// ---------- menu & rules ----------
+const RULE_PAGES = [
+  ['기본', [['주사위', '두 개를 굴려 나온 만큼 가요'], ['같은 눈', '한 번 더! 세 번 연속이면 <b>귀양</b>'], ['출발', `지날 때마다 녹봉 <b>${SALARY}만</b>`], ['시작 돈', `<b>${START_MONEY}만</b>`]]],
+  ['땅과 집', [['땅', '주인 없는 땅에 서면 살 수 있어요'], ['집', '출발을 <b>한 번 지난 뒤</b>부터 지어요'], ['종류', '초가집(2채까지) · 기와집 · 대궐'], ['더 짓기', '내 땅에 다시 서면 더 지어요']]],
+  ['통행료', [['남의 땅', '서면 통행료를 내요'], ['계산', '땅 통행료 + 지은 집들 통행료를 <b>모두 더해요</b>'], ['명소·탈것', '집은 못 짓고 통행료가 정해져 있어요'], ['부적', '면제 부적이 있으면 한 번 안 내요']]],
+  ['특별한 칸', [['복주머니', '쪽지 한 장! 지리 문제도 나와요'], ['유배지', '<b>세 번 쉬기</b> · 같은 눈이나 탈출 부적이면 바로 나와요'], ['조세·곳간', '세금·벌금은 곳간에 모이고, 곳간 칸에 서면 다 가져가요'], ['나루터', `다음 차례에 원하는 칸으로 · 뱃삯 ${FERRY_FARE}만은 거북선 주인에게`]]],
+  ['돈이 모자라면', [['팔기', '땅(+집)을 골라 나라에 <b>반값</b>으로 팔아요'], ['파산', '다 팔아도 모자라면 판에서 나가요'], ['끝', '한 명만 남거나 정한 바퀴를 다 돌면 끝'], ['우승', '재산(돈+땅+집)이 가장 많은 사람']]],
+  ['알아 두면 좋은 것', [['칸 누르기', '그 고장 이야기와 <b>한국지리</b> 내용, 통행료를 볼 수 있어요'], ['자리', '자기 차례가 되면 판이 내 쪽으로 돌아와요'], ['부적 표시', '가진 부적은 내 이름 위에 떠 있어요']]],
+];
+async function showRules() {
+  let k = 0;
+  while (true) {
+    const [t, rows] = RULE_PAGES[k], last = k === RULE_PAGES.length - 1;
+    const v = await modal(`<div class="rp"><div class="pg">규칙 ${k + 1} / ${RULE_PAGES.length}</div><h3>${t}</h3>
+      <ul>${rows.map(r => `<li><i>${r[0]}</i><span>${r[1]}</span></li>`).join('')}</ul>
+      <div class="dots">${RULE_PAGES.map((_, j) => `<span class="${j === k ? 'on' : ''}"></span>`).join('')}</div>
+      <div class="row">${k ? '<button class="btn sub" data-v="prev">이전</button>' : ''}<button class="btn" data-v="${last ? 'x' : 'next'}">${last ? '다 읽었어요' : '다음'}</button></div></div>`, null, '', true);
+    if (v === 'next') k++; else if (v === 'prev') k--; else return;
+  }
+}
+$('#menuBtn').onclick = async () => {
+  if ($('#modal').classList.contains('on') || !G) return;
+  sfx('tap');
+  let v;
+  while (true) {
+  v = await modal(`<h2>메뉴</h2>
+    <div class="minfo"><div><b>${Math.min(...alive().map(q => q.laps)) + 1}</b>바퀴째</div><div><b>${fmt(G.store)}</b>곳간</div><div><b>${alive().length}명</b>남음</div></div>
+    <div class="mlist">
+      <button class="mrow" data-v="rules"><span>규칙 보기</span><span class="st">6쪽 ›</span></button>
+      <button class="mrow" data-v="rot"><span>차례마다 판 돌리기</span><span class="sw ${G.rot ? 'on' : ''}"></span></button>
+      <button class="mrow" data-v="snd"><span>소리</span><span class="sw ${SND.on ? 'on' : ''}"></span></button>
+      <button class="mrow" data-v="new"><span>처음 화면으로</span><span class="st">›</span></button>
+    </div>
+    <div class="row"><button class="btn" data-v="x">닫기</button></div>`, null, '', true);
+  if (v === 'rules') { await showRules(); continue; }
+  if (v === 'rot') { G.rot = !G.rot; save(); turnBoard(cur().seat); continue; }
+  if (v === 'snd') { SND.on = !SND.on; try { localStorage.setItem('paldo-snd', SND.on ? '1' : '0'); } catch (e) {} sfx('tap'); continue; }
+  break; }
+  if (v === 'new') { const w = await modal(`<h2>처음 화면으로</h2><p>지금 판은 저장돼 있어서 '이어 하기'로 돌아올 수 있어요.</p><div class="row"><button class="btn" data-v="y">가기</button><button class="btn sub" data-v="n">취소</button></div>`, null, '', true); if (w === 'y') { leaveOnline(); showStart(); } }
+};
+
+// ---------- sound ----------
+const SND = { on: (() => { try { return localStorage.getItem('paldo-snd') !== '0'; } catch (e) { return true; } })(), ac: null };
+function sfx(k, quiet) {
+  if (!quiet && k !== 'tap') emit({ t: 'sfx', k });
+  if (!SND.on) return;
+  try {
+    if (!SND.ac) SND.ac = new (window.AudioContext || window.webkitAudioContext)();
+    const ac = SND.ac, t = ac.currentTime;
+    const tone = (f, d, type = 'sine', v = .12, at = 0, f2) => {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t + at);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + at + d);
+      g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(v, t + at + .01); g.gain.exponentialRampToValueAtTime(.001, t + at + d);
+      o.connect(g); g.connect(ac.destination); o.start(t + at); o.stop(t + at + d + .02);
+    };
+    ({
+      tap: () => tone(660, .06, 'triangle', .07),
+      step: () => tone(500 + Math.random() * 80, .07, 'triangle', .06),
+      dice: () => { for (let k = 0; k < 7; k++) tone(260 + Math.random() * 380, .04, 'square', .03, k * .11); },
+      coin: () => { tone(988, .09, 'triangle', .09); tone(1319, .18, 'triangle', .09, .08); },
+      pay: () => tone(440, .16, 'triangle', .07, 0, 300),
+      buy: () => { tone(523, .1, 'triangle', .09); tone(659, .1, 'triangle', .09, .09); tone(784, .2, 'triangle', .09, .18); },
+      build: () => { tone(196, .08, 'square', .05); tone(196, .08, 'square', .05, .12); tone(392, .1, 'triangle', .08, .24); tone(523, .22, 'triangle', .08, .34); },
+      card: () => { tone(784, .12, 'sine', .08); tone(1047, .25, 'sine', .08, .1); },
+      bad: () => tone(330, .45, 'sawtooth', .05, 0, 150),
+      win: () => [523, 659, 784, 1047].forEach((f, k) => tone(f, .3, 'triangle', .09, k * .13)),
+    })[k]?.();
+  } catch (e) {}
+}
+
+// ---------- start screen ----------
+let NPL = 4, LAPS = 0; const AIS = [false, true, true, true];
+function renderNames() {
+  const old = [...document.querySelectorAll('#names input')].map(i => i.value);
+  $('#names').innerHTML = Array.from({ length: NPL }, (_, k) => `<div class="pl"><div class="dot" style="background:${PCOL[k]}"></div>
+    <input id="nm${k}" maxlength="6" value="${esc(old[k] ?? DEFAULT_NAMES[k])}"><button class="who ${AIS[k] ? 'ai' : ''}" data-k="${k}">${AIS[k] ? '컴퓨터' : '사람'}</button></div>`).join('');
+  document.querySelectorAll('#names .who').forEach(b => b.onclick = () => { AIS[+b.dataset.k] = !AIS[+b.dataset.k]; sfx('tap'); renderNames(); });
+}
+$('#cnt').onclick = e => { const b = e.target.closest('button'); if (!b) return; NPL = +b.dataset.n; $('#cnt').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderNames(); sfx('tap'); };
+$('#laps').onclick = e => { const b = e.target.closest('button'); if (!b) return; LAPS = +b.dataset.n; $('#laps').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); sfx('tap'); };
+$('#go').onclick = () => {
+  const setup = [...document.querySelectorAll('#names input')].map((i, k) => ({ name: i.value.trim() || DEFAULT_NAMES[k], ai: AIS[k] }));
+  newGame(setup, LAPS);
+  if (new URLSearchParams(location.search).get('lap1')) G.players.forEach(p => { p.laps = 1; p.charm = 1; p.free = 1; });
+  enterGame();
+};
+$('#cont').onclick = () => { const s = loadSave(); if (s) { G = s; enterGame(); } };
+$('#howBtn').onclick = () => showRules();
+$('#mode').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; sfx('tap');
+  $('#mode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  const on = b.dataset.m === 'online';
+  $('#onlinePane').style.display = on ? '' : 'none'; $('#localPane').style.display = on ? 'none' : '';
+  if (on) renderOnline();
+};
+$('#reactBtn').onclick = () => {
+  const r = $('#reactBtn').getBoundingClientRect(), box = $('#reacts');
+  const [x, y] = appXY($('#reactBtn'));
+  box.style.left = x + 40 + 'px'; box.style.top = Math.max(10, y - 80) + 'px'; toggleReacts();
+};
+function showStart() {
+  $('#start').style.display = 'flex'; $('#modal').classList.remove('on');
+  const s = loadSave(); $('#cont').style.display = s && !s.over ? '' : 'none';
+  renderNames();
+}
+function enterGame() {
+  $('#start').style.display = 'none'; $('#modal').classList.remove('on');
+  UI.busy = false; UI.pick = false;
+  layout();
+  makeDie($('#d0')); makeDie($('#d1')); showDie(0, 1, false); showDie(1, 2, false);
+  turnBoard(cur().seat, true);
+  $('#log').innerHTML = G.log.slice(-3).map(m => `<div>${m}</div>`).join('');
+  CELLS.forEach((_, i) => renderCell(i, false));
+  if (G.over) { renderAll(); showEnd(); return; }
+  if (!G.log.length) log('팔도 유람을 시작해요. 출발!');
+  startTurn();
+}
+
+
+// ================= 온라인 (깃허브 + 파이어베이스) =================
+// 미니 카페와 같은 파이어베이스 프로젝트를 쓰고, 데이터는 paldo/rooms/<방코드> 아래에만 둬요.
+const FIREBASE_CONFIG = {
+  databaseURL: 'https://mini-cafe-218b3-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'mini-cafe-218b3',
+};
+let ON = null; // { code, uid, pid, host, net, online:{pid:bool} }
+const isActive = () => !ON || (G && !G.over && cur().uid === ON.uid);
+function emit(ev) { if (!ON || !G || !isActive() || UI.replay) return; ev.from = ON.uid; ON.net.pushEv(ON.code, ev); }
+function myUid() { const qu = new URLSearchParams(location.search).get('uid'); if (qu) return qu; let u; try { u = localStorage.getItem('paldo-uid'); } catch (e) {} if (!u) { u = 'u' + Math.random().toString(36).slice(2, 10); try { localStorage.setItem('paldo-uid', u); } catch (e) {} } return u; }
+function seatPos(p) {
+  if (!ON) return SEAT_POS[p.seat];
+  // online: my card at bottom-left, the others round the board in turn order, all upright
+  const n = G.players.length, me = G.players.find(q => q.uid === ON.uid)?.id ?? 0, rel = (p.id - me + n) % n;
+  const order = n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3];
+  const [x, y] = ONLINE_POS[order[rel]]; return [x, y, 0];
+}
+let ONLINE_POS = [];
+
+// ---- servers: Firebase on GitHub, a localStorage stand-in for testing (?mock=1) ----
+function firebaseNet() {
+  const db = firebase.database(), R = c => db.ref('paldo/rooms/' + c);
+  const tail = (ref, cb) => ref.orderByKey().limitToLast(1).once('value').then(snap => {
+    let last = null; snap.forEach(ch => { last = ch.key; });
+    (last ? ref.orderByKey().startAfter(last) : ref.orderByKey()).on('child_added', ch => { try { cb(JSON.parse(ch.val().d)); } catch (e) {} });
+  });
+  return {
+    async exists(c) { return (await R(c).child('meta').once('value')).exists(); },
+    create(c, meta) { return R(c).set({ meta: JSON.stringify(meta), ts: firebase.database.ServerValue.TIMESTAMP }); },
+    async editMeta(c, fn) { const r = await R(c).child('meta').transaction(v => { if (v == null) return v; const m = fn(JSON.parse(v)); return m ? JSON.stringify(m) : undefined; }); return r.committed ? JSON.parse(r.snapshot.val()) : null; },
+    watchMeta(c, cb) { R(c).child('meta').on('value', v => v.exists() && cb(JSON.parse(v.val()))); },
+    setState(c, st) { R(c).child('state').set(st); },
+    async getState(c) { const v = await R(c).child('state').once('value'); return v.exists() ? JSON.parse(v.val()) : null; },
+    pushEv(c, ev) { R(c).child('ev').push({ d: JSON.stringify(ev) }); },
+    watchEv(c, cb) { return tail(R(c).child('ev'), cb); },
+    presence(c, pid) {
+      const me = R(c).child('on/' + pid);
+      db.ref('.info/connected').on('value', v => { if (v.val()) { me.onDisconnect().set(false); me.set(true); } });
+    },
+    watchOn(c, cb) { R(c).child('on').on('value', v => cb(v.val() || {})); },
+    react(c, r) { R(c).child('re').push({ d: JSON.stringify(r) }); },
+    watchRe(c, cb) { return tail(R(c).child('re'), cb); },
+    off(c) { R(c).off(); R(c).child('meta').off(); R(c).child('ev').off(); R(c).child('on').off(); R(c).child('re').off(); },
+  };
+}
+function mockNet() {
+  const K = (c, k) => 'mk:' + c + ':' + k, get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const timers = [];
+  const poll = (fn) => { fn(); timers.push(setInterval(fn, 150)); };
+  const tailList = (c, k, cb) => { let i = (get(K(c, k)) || []).length; poll(() => { const L = get(K(c, k)) || []; while (i < L.length) cb(L[i++]); }); };
+  return {
+    async exists(c) { return !!get(K(c, 'meta')); },
+    async create(c, meta) { put(K(c, 'meta'), meta); put(K(c, 'ev'), []); put(K(c, 're'), []); put(K(c, 'on'), {}); },
+    async editMeta(c, fn) { const m = get(K(c, 'meta')); if (!m) return null; const n = fn(m); if (!n) return null; put(K(c, 'meta'), n); return n; },
+    watchMeta(c, cb) { let last = ''; poll(() => { const v = localStorage.getItem(K(c, 'meta')); if (v && v !== last) { last = v; cb(JSON.parse(v)); } }); },
+    setState(c, st) { localStorage.setItem(K(c, 'state'), st); },
+    async getState(c) { const v = localStorage.getItem(K(c, 'state')); return v ? JSON.parse(v) : null; },
+    pushEv(c, ev) { const L = get(K(c, 'ev')) || []; L.push(ev); put(K(c, 'ev'), L); },
+    watchEv(c, cb) { tailList(c, 'ev', cb); },
+    presence(c, pid) { const beat = () => { const o = get(K(c, 'on')) || {}; o[pid] = Date.now(); put(K(c, 'on'), o); }; beat(); timers.push(setInterval(beat, 1000)); },
+    watchOn(c, cb) { poll(() => { const o = get(K(c, 'on')) || {}, r = {}; for (const k in o) r[k] = Date.now() - o[k] < 4000; cb(r); }); },
+    react(c, r) { const L = get(K(c, 're')) || []; L.push(r); put(K(c, 're'), L); },
+    watchRe(c, cb) { tailList(c, 're', cb); },
+    off() { timers.forEach(clearInterval); timers.length = 0; },
+  };
+}
+let NET = null;
+async function getNet() {
+  if (NET) return NET;
+  if (new URLSearchParams(location.search).get('mock')) return NET = mockNet();
+  if (location.protocol === 'file:' || /claude|anthropic|claudeusercontent/.test(location.hostname)) throw new Error('here');
+  const load = src => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = rej; document.head.appendChild(e); });
+  await load('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+  await load('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js');
+  if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+  return NET = firebaseNet();
+}
+
+// ---- lobby ----
+const LOBBY = { code: null, meta: null };
+function onlineName() { try { return localStorage.getItem('paldo-name') || ''; } catch (e) { return ''; } }
+function renderOnline(msg) {
+  const P = $('#onlinePane');
+  const last = (() => { try { return JSON.parse(localStorage.getItem('paldo-room')); } catch (e) { return null; } })();
+  if (LOBBY.meta) {
+    const m = LOBBY.meta, host = m.host === myUid();
+    P.innerHTML = `<div class="lbl">방 코드 — 친구에게 알려 주세요</div><div class="code">${esc(LOBBY.code)}</div>
+      <div class="lbl">들어온 사람 (${m.players.length}/4)</div>
+      ${m.players.map((q, k) => `<div class="pl"><div class="dot" style="background:${PCOL[k]}"></div><span style="flex:1;font-size:16px">${esc(q.name)}</span>${q.uid === m.host ? '<span class="muted">방장</span>' : ''}${q.uid === myUid() ? '<span class="muted">나</span>' : ''}</div>`).join('')}
+      <p class="muted" style="margin-top:6px">${host ? (m.players.length < 2 ? '친구가 한 명 이상 들어오면 시작할 수 있어요.' : '모두 들어왔으면 시작해요.') : '방장이 시작하기를 기다리는 중이에요.'}</p>
+      <div class="row">${host ? `<button class="btn" id="oStart" ${m.players.length < 2 ? 'disabled' : ''} style="flex:1">시작하기</button>` : ''}<button class="btn sub" id="oLeave">나가기</button></div>`;
+    if (host) $('#oStart').onclick = hostStart;
+    $('#oLeave').onclick = () => { leaveOnline(true); renderOnline(); };
+    return;
+  }
+  P.innerHTML = `<div class="lbl">내 이름</div><div class="pl"><input id="oName" maxlength="6" value="${esc(onlineName())}" placeholder="이름"></div>
+    <div class="row"><button class="btn" id="oMake" style="flex:1">방 만들기</button></div>
+    <div class="lbl">친구 방에 들어가기</div>
+    <div class="pl"><input id="oCode" maxlength="4" placeholder="방 코드 4자리" style="text-transform:uppercase;letter-spacing:.2em"><button class="btn blue" id="oJoin" style="min-height:38px">들어가기</button></div>
+    ${last ? `<div class="row"><button class="btn sub" id="oBack" style="flex:1">하던 방 ${esc(last.code)}로 다시 들어가기</button></div>` : ''}
+    <p class="muted" id="oMsg" style="margin-top:8px;min-height:1.3em">${msg || ''}</p>`;
+  const nm = () => { const v = $('#oName').value.trim(); if (!v) { $('#oMsg').textContent = '이름을 먼저 적어 주세요.'; return null; } try { localStorage.setItem('paldo-name', v); } catch (e) {} return v; };
+  $('#oMake').onclick = async () => { const n = nm(); if (n) makeRoom(n); };
+  $('#oJoin').onclick = async () => { const n = nm(); if (n) joinRoom($('#oCode').value.trim().toUpperCase(), n); };
+  if (last) $('#oBack').onclick = () => joinRoom(last.code, onlineName() || '나', true);
+}
+async function netOrSay() {
+  try { return await getNet(); } catch (e) {
+    renderOnline(e.message === 'here' ? '온라인은 깃허브에 올린 파일에서만 돼요. (여기서는 서버에 연결할 수 없어요)' : '서버에 연결하지 못했어요. 인터넷을 확인해 주세요.'); return null;
+  }
+}
+async function makeRoom(name) {
+  const net = await netOrSay(); if (!net) return;
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code; for (let k = 0; k < 8; k++) { code = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); if (!(await net.exists(code))) break; }
+  await net.create(code, { status: 'lobby', host: myUid(), players: [{ uid: myUid(), name }], laps: LAPS });
+  watchLobby(net, code);
+}
+async function joinRoom(code, name, resume) {
+  if (!/^[A-Z0-9]{4}$/.test(code)) { renderOnline('방 코드 4자리를 확인해 주세요.'); return; }
+  const net = await netOrSay(); if (!net) return;
+  let why = '';
+  const m = await net.editMeta(code, m => {
+    const i = m.players.findIndex(q => q.uid === myUid());
+    if (i >= 0) return m; // already in: rejoin
+    if (m.status !== 'lobby') { why = '이미 시작한 방이에요.'; return null; }
+    if (m.players.length >= 4) { why = '방이 꽉 찼어요. (4명)'; return null; }
+    m.players.push({ uid: myUid(), name }); return m;
+  });
+  if (!m) { renderOnline(why || (resume ? '그 방이 없어졌어요.' : '그런 방이 없어요. 코드를 확인해 주세요.')); if (resume) try { localStorage.removeItem('paldo-room'); } catch (e) {} return; }
+  watchLobby(net, code);
+}
+function watchLobby(net, code) {
+  LOBBY.code = code; LOBBY.net = net;
+  try { localStorage.setItem('paldo-room', JSON.stringify({ code })); } catch (e) {}
+  net.watchMeta(code, async m => {
+    if (LOBBY.code !== code) return;
+    LOBBY.meta = m;
+    if (m.status === 'play' && !ON) { const st = await net.getState(code); if (st) startOnline(net, code, m, st); return; }
+    if (m.status === 'over' && !ON) { renderOnline('끝난 방이에요.'); return; }
+    if (!ON) renderOnline();
+  });
+}
+async function hostStart() {
+  const net = LOBBY.net, code = LOBBY.code, m = LOBBY.meta;
+  newGame(m.players.map(q => ({ name: q.name, ai: false })), m.laps || 0);
+  G.players.forEach((p, k) => { p.uid = m.players[k].uid; });
+  G.phase = 'roll';
+  net.setState(code, JSON.stringify(G));
+  await net.editMeta(code, mm => { mm.status = 'play'; return mm; });
+}
+function startOnline(net, code, meta, st) {
+  G = st;
+  const me = G.players.find(p => p.uid === myUid());
+  if (!me) { renderOnline('이 방의 사람이 아니에요.'); return; }
+  ON = { code, uid: myUid(), pid: me.id, host: meta.host === myUid(), net, online: {}, q: [] };
+  net.presence(code, me.id);
+  net.watchOn(code, o => { const was = JSON.stringify(ON?.online); if (!ON) return; ON.online = {}; for (const k in o) ON.online[k] = !!o[k]; if (JSON.stringify(ON.online) !== was && G) renderPlayers(); });
+  net.watchEv(code, ev => { if (!ON || ev.from === ON.uid) return; ON.q.push(ev); pump(); });
+  net.watchRe(code, r => { if (r.from !== ON?.uid) showReact(r); });
+  $('#reactBtn').style.display = '';
+  enterGame();
+}
+function leaveOnline(forget) {
+  if (LOBBY.net) LOBBY.net.off(LOBBY.code);
+  if (forget) try { localStorage.removeItem('paldo-room'); } catch (e) {}
+  ON = null; LOBBY.code = null; LOBBY.meta = null; NET = null;
+  $('#reactBtn').style.display = 'none';
+}
+
+// ---- watching someone else's turn: replay what their device sends ----
+async function pump() {
+  if (ON.pumping) return; ON.pumping = true;
+  while (ON && ON.q.length) { const ev = ON.q.shift(); try { await applyEv(ev); } catch (e) { console.error(e); } }
+  if (ON) ON.pumping = false;
+}
+async function applyEv(ev) {
+  UI.replay = true;
+  try {
+    const p = ev.pid != null ? G.players[ev.pid] : null;
+    switch (ev.t) {
+      case 'dice': await diceAnim(ev.a, ev.b); break;
+      case 'hop': p.pos = ev.to; await hop(p, ev.from, ev.to, ev.ms); placeTokens(); break;
+      case 'exile': await exileAnim(p); p.pos = 10; placeTokens(); break;
+      case 'money': setMoney(p, ev.d); break;
+      case 'coins': flyCoins(document.getElementById(ev.f), document.getElementById(ev.to), ev.n); break;
+      case 'float': floatAt(p, ev.txt, ev.col); break;
+      case 'big': bigText(ev.txt); break;
+      case 'sfx': sfx(ev.k, true); break;
+      case 'log': log(ev.msg); break;
+      case 'modal': showMirror(ev); break;
+      case 'mclose': if (UI.mirror) { $('#modal').classList.remove('on'); UI.mirror = false; } break;
+      case 'state': {
+        const keep = G.players.map(p => p.pos);
+        G = JSON.parse(ev.s); CELLS.forEach((_, i) => renderCell(i, true)); renderPlayers(); placeTokens(); break;
+      }
+      case 'turn': {
+        if (UI.mirror) { $('#modal').classList.remove('on'); UI.mirror = false; }
+        G = JSON.parse(ev.s); CELLS.forEach((_, i) => renderCell(i, true));
+        UI.replay = false; startTurn(); break;
+      }
+    }
+  } finally { UI.replay = false; }
+}
+function showMirror(ev) {
+  if ($('#modal').classList.contains('on') && !UI.mirror) $('#mcard')._res?.('x');
+  const c = $('#mcard'), m = $('#modal');
+  c.className = 'card ' + (ev.cls || ''); void c.offsetWidth;
+  c.innerHTML = (ev.top ? `<div class="top" style="background:${ev.top}"></div>` : '') + `<div class="watch">${esc(cur().name)}의 화면이에요</div>` + ev.html;
+  c.querySelectorAll('button,input').forEach(b => { b.disabled = true; });
+  m.classList.add('on', 'mirror'); UI.mirror = true;
+}
+function waitTurn() {
+  const p = cur();
+  setActs([], `${nameTag(p)}의 차례<br><span style="font-size:.8em;opacity:.7">기다리는 중</span>`);
+  clearTimeout(ON.skipT);
+  const check = () => {
+    if (!ON || isActive() || G.over || cur() !== p) return;
+    if (ON.host && ON.online[p.id] === false) setActs([{ t: `${p.name} 차례 넘기기`, cls: 'sub', f: () => skipTurn(p) }], `${nameTag(p)}의 연결이 끊겼어요`);
+    ON.skipT = setTimeout(check, 2000);
+  };
+  ON.skipT = setTimeout(check, 4000);
+}
+function skipTurn(p) {
+  if (cur() !== p) return;
+  log(`${esc(p.name)}의 연결이 끊겨 차례를 넘겼어요.`);
+  G.dbl = 0; do { G.turn = (G.turn + 1) % G.players.length; } while (cur().out);
+  G.phase = 'roll';
+  const s = JSON.stringify(G);
+  ON.net.setState(ON.code, s); ON.net.pushEv(ON.code, { t: 'turn', s, from: ON.uid });
+  startTurn();
+}
+
+// ---- reactions ----
+const REACTS = ['👍', '😂', '😮', '😭', '🔥', '👏', 'ㅋㅋㅋ', '부자다', '살려줘', '가즈아', '잘했어', '아깝다'];
+function toggleReacts() {
+  const box = $('#reacts');
+  if (box.style.display === 'flex') { box.style.display = 'none'; return; }
+  box.innerHTML = REACTS.map(r => `<button>${r}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { const r = { pid: ON.pid, txt: b.textContent, from: ON.uid }; ON.net.react(ON.code, r); showReact(r); box.style.display = 'none'; });
+  box.style.display = 'flex';
+}
+function showReact(r) {
+  if (!ON) return;
+  const card = $('#p' + r.pid); if (!card) return;
+  const [x, y] = appXY(card);
+  const b = document.createElement('div'); b.className = 'bubble'; b.textContent = r.txt;
+  b.style.left = x + 'px'; b.style.top = (y < 80 ? y + 52 : y - 40) + 'px'; $('#app').appendChild(b);
+  sfx('tap', true); setTimeout(() => b.remove(), 2600);
+}
+
+// ---------- layout (landscape; turns the screen on a phone held upright) ----------
+let W = 0, H = 0, PORTRAIT = false, CARD_W = 180, CARD_H = 60, SEAT_POS = [];
+function layout() {
+  PORTRAIT = innerHeight > innerWidth;
+  W = PORTRAIT ? innerHeight : innerWidth; H = PORTRAIT ? innerWidth : innerHeight;
+  const app = $('#app'); app.style.width = W + 'px'; app.style.height = H + 'px';
+  app.style.transform = PORTRAIT ? `translate(${innerWidth}px,0) rotate(90deg)` : 'none';
+  // board in the middle; each player's card sits at their own screen edge, turned to face them
+  CARD_W = clamp(Math.round(W * .17), 150, 200); CARD_H = 60;
+  const side = CARD_W + 24;
+  const st = $('#stage'); st.style.left = '0px'; st.style.right = '0px';
+  S = Math.floor(Math.min(H - 16, W - 2 * side, 860));
+  U = S / 12.2; CW = U * 1.6;
+  const m = 12;
+  SEAT_POS = [
+    [m + CARD_W / 2, H - m - CARD_H / 2, 0],          // bottom
+    [m + CARD_H / 2, m + CARD_W / 2, 90],             // left
+    [W - m - CARD_W / 2, m + CARD_H / 2, 180],        // top
+    [W - m - CARD_H / 2, H - m - CARD_W / 2, -90],    // right
+  ];
+  ONLINE_POS = [[m + CARD_W / 2, H - m - CARD_H / 2], [m + CARD_W / 2, m + CARD_H / 2 + 14], [W - m - CARD_W / 2, m + CARD_H / 2 + 14], [W - m - CARD_W / 2, H - m - CARD_H / 2]];
+  const ch = $('#chips'); ch.style.left = side / 2 + 'px'; ch.style.top = (m + CARD_W + H - m - CARD_H) / 2 + 'px';
+  const ds = clamp(Math.round(U * 1.3), 30, 64);
+  const db = $('#diceBox'); db.style.setProperty('--ds', ds + 'px'); db.style.setProperty('--h', ds / 2 + 'px');
+  const mc = $('#mcard'); const mn = Math.min(W, H);
+  mc.style.setProperty('--cw', Math.min(360, mn * .86) + 'px'); mc.style.setProperty('--chh', mn * .92 + 'px');
+  $('#hud').style.setProperty('--u', U + 'px');
+  if (G && $('#start').style.display === 'none') {
+    buildBoard(); CELLS.forEach((_, i) => renderCell(i, false));
+    G.players.forEach(p => { const t = $('#t' + p.id); if (t) delete t._xy; });
+    renderAll();
+  }
+}
+addEventListener('resize', layout);
+layout(); showStart();
+
+// test hooks (screenshots): ?demo=N lets the computer play N turns for everyone
+(async () => {
+  const q = new URLSearchParams(location.search); const n = +q.get('demo');
+  if (!n) return;
+  SND.on = false;
+  const setup = [0, 1, 2, 3].slice(0, +(q.get('np') || 4)).map(k => ({ name: DEFAULT_NAMES[k], ai: true }));
+  newGame(setup, 0);
+  if (q.get('fast')) { for (const p of G.players) p.laps = 1; }
+  enterGame();
+  let turns = 0, last = -1;
+  while (turns < n && !G.over) {
+    await sleep(100);
+    const key = G.turn + ':' + G.log.length;
+    if (G.turn !== last) { last = G.turn; turns++; }
+  }
+  // wait for the current turn to settle
+  for (let k = 0; k < 100 && (UI.busy || $('#modal').classList.contains('on')); k++) await sleep(100);
+  const stopAt = q.get('stop');
+  if (stopAt === 'human') { G.players.forEach(p => p.ai = false); }
+  await sleep(1200);
+  document.title = 'done';
+})();
+}
+</script>
+</body>
+</html>
