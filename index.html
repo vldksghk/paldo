@@ -266,6 +266,7 @@ span.chip{background:rgba(239,230,210,.16);color:#f4ecd9;box-shadow:none;font-we
 .sw.on{background:#3f7d55}.sw.on::after{left:21px}
 .code{font-size:40px;letter-spacing:.3em;font-weight:700;text-align:center;padding:6px 0;border-radius:10px;background:var(--paper2)}
 .watch{font-size:12px;color:var(--ink2);margin:-4px 0 6px;text-align:center}
+#timerTxt{font-variant-numeric:tabular-nums}#timerTxt.low{background:#a8433a;color:#fff}
 #reacts{position:absolute;z-index:45;display:none;flex-wrap:wrap;gap:5px;width:300px;max-width:70vw;padding:10px;border-radius:12px;background:var(--paper);box-shadow:0 8px 24px rgba(0,0,0,.4)}
 #reacts .chatrow{display:flex;gap:6px;width:100%;margin-bottom:4px}
 #reacts .chatrow input{flex:1;width:0;height:40px;border-radius:10px;border:2px solid var(--line,#c9b89a);padding:0 8px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
@@ -287,9 +288,10 @@ span.chip{background:rgba(239,230,210,.16);color:#f4ecd9;box-shadow:none;font-we
 .bok-card .spl.hol{background:#3f7350}
 .bok-card .spl{display:inline-block;font-size:11px;color:#fff;background:#8a5a8c;border-radius:999px;padding:2px 10px;margin-bottom:4px}
 .bok-card.sp h2{color:#5e3a60}
-.mtag{position:absolute;right:2px;top:2px;font-size:calc(var(--fs)*.6);padding:1px 3px;border-radius:3px;color:#fff;pointer-events:none;z-index:3}
+.cell.wide .mtag{top:auto;bottom:1px}
+.mtag{position:absolute;right:1px;top:1px;font-size:calc(var(--fs)*.52);white-space:nowrap;line-height:1.2;padding:1px 2px;border-radius:3px;color:#fff;pointer-events:none;z-index:3}
 .mtag[data-k=up]{background:#c9952f;font-weight:700}.mtag[data-k=down]{background:#6b5f73}
-.badge.pay{background:#c9952f}.badge.sell2{background:#2f527c}.badge.imm{background:#8a5a8c}
+.badge.pay{background:#c9952f}.badge.sell2{background:#2f527c}.badge.debt{background:#5b4a3a}.badge.imm{background:#8a5a8c}
 .sell{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px dashed var(--line);font-size:14px;cursor:pointer}
 .sell input{width:20px;height:20px;accent-color:var(--red)}
 .sell .v{margin-left:auto;color:var(--ink2)}
@@ -346,7 +348,7 @@ span.chip{background:rgba(239,230,210,.16);color:#f4ecd9;box-shadow:none;font-we
     <div id="bigTxt"></div>
   </div>
   <div id="seats"></div>
-  <div id="chips"><button class="chip" id="menuBtn">메뉴</button><button class="chip" id="reactBtn" style="display:none">반응·채팅</button><span class="chip" id="roundTxt"></span></div>
+  <div id="chips"><button class="chip" id="menuBtn">메뉴</button><button class="chip" id="reactBtn" style="display:none">반응·채팅</button><span class="chip" id="roundTxt"></span><span class="chip" id="timerTxt" style="display:none"></span></div>
   <div id="reacts"></div>
 
   <div id="modal"><div id="mrot"><div class="card" id="mcard"></div></div></div>
@@ -513,6 +515,9 @@ const QUIZ = [
   ['강 하구에 바닷물이 들어오지 않게 쌓은 둑은?', ['방조제', '하굿둑', '자연 제방'], 1],
 ];
 const SALARY = 30, START_MONEY = 300, TAX = 15, FERRY_FARE = 20;
+// 녹봉은 바퀴를 돌수록 올라요: 처음 30만, 한 바퀴마다 +10만, 최대 100만
+const SAL_UP = 10, SAL_MAX = 100;
+const salaryOf = p => Math.min(SAL_MAX, SALARY + SAL_UP * (p ? p.laps : 0));
 // buildings: 초가집 (up to 2) · 기와집 · 대궐 — like 별장/빌딩/호텔
 const BLD = [
   { k: 'cg', n: '초가집', max: 2, cost: .5, toll: .7 },
@@ -586,7 +591,7 @@ function newGame(setup, laps) {
   G = {
     players: setup.map((s, i) => ({ id: i, name: s.name, ai: s.ai, seat: seats[i], money: START_MONEY, pos: 0, out: false, exile: 0, charm: 0, free: 0, ferry: false, laps: 0 })),
     cells: CELLS.map(() => ({ owner: -1, b: [0, 0, 0] })),
-    turn: 0, store: 0, laps, deck: shuffle(DECK.map((_, i) => i)), dbl: 0, log: [], over: false, rot: true,
+    turn: 0, store: 0, laps, deck: newDeck(), dbl: 0, log: [], over: false, rot: true,
   };
   save();
 }
@@ -619,14 +624,15 @@ const FEST = {
   21: [0, '영취산 진달래 축제'], 23: [2, '순천만 갈대 축제'], 24: [1, '한산대첩 축제'], 25: [3, '한라산 눈꽃'], 26: [1, '치맥 페스티벌'], 27: [2, '국제 탈춤 페스티벌'],
   29: [0, '벚꽃 축제'], 31: [3, '호미곶 해맞이'], 33: [1, '고래 축제'], 34: [1, '바다 축제'], 36: [2, '소래포구 축제'], 37: [2, '화성 문화제'], 39: [0, '궁중 문화 축전'],
 };
-function festMul(i) { const f = FEST[i]; if (!f || !G || !G.players) return 1; const k = seasonOf(); return k === f[0] ? 2 : k === (f[0] + 2) % 4 ? .5 : 1; }
+function festMul(i) { const f = FEST[i]; if (!f || !G || !G.players) return 1; const k = seasonOf(); return k === f[0] ? FEST_UP : k === (f[0] + 2) % 4 ? FEST_DOWN : 1; }
+const FEST_UP = 1.5, FEST_DOWN = .75;
 function festLine(i) {
   const f = FEST[i]; if (!f) return '';
   const now = festMul(i), sn = SEASONS[f[0]].n, off = SEASONS[(f[0] + 2) % 4].n;
-  return `<div class="fact" style="background:#efe0b8"><b>${sn} 축제 · ${f[1]}</b>${sn}엔 통행료 두 배, ${off}엔 반값이에요.${now === 2 ? ' <b style="display:inline;color:#a8433a">지금 축제 중!</b>' : now === .5 ? ' 지금은 철이 지나 반값이에요.' : ''}</div>`;
+  return `<div class="fact" style="background:#efe0b8"><b>${sn} 축제 · ${f[1]}</b>${sn}엔 통행료 ×1.5, ${off}엔 ×0.75예요.${now > 1 ? ' <b style="display:inline;color:#a8433a">지금 축제 중!</b>' : now < 1 ? ' 지금은 철이 지나 깎아 줘요.' : ''}</div>`;
 }
 function cellValue(i) { const c = CELLS[i], s = G.cells[i]; return c.p + (c.t === 'city' ? BLD.reduce((t, b, k) => t + s.b[k] * bCost(c.p, b), 0) : 0); }
-function assets(p) { return p.money + G.cells.reduce((t, s, i) => t + (s.owner === p.id ? cellValue(i) : 0), 0); }
+function assets(p) { return p.money - (p.debt || 0) + G.cells.reduce((t, s, i) => t + (s.owner === p.id ? cellValue(i) : 0), 0); }
 function houseTax(p, rate) { return G.cells.reduce((t, s) => t + (s.owner === p.id ? s.b[0] * rate[0] + s.b[1] * rate[1] + s.b[2] * rate[2] : 0), 0); }
 const owns = p => G.cells.map((s, i) => i).filter(i => G.cells[i].owner === p.id);
 
@@ -671,7 +677,7 @@ function buildBoard() {
     <div class="mark">팔도유람<small>八道遊覽</small></div><canvas id="season" width="${Math.round(Y)}" height="${Math.round(Y)}"></canvas></div>`);
   CELLS.forEach((c, i) => {
     const r = rectOf(i), el = document.createElement('div');
-    el.className = 'cell' + (r.corner ? ' corner' : '') + ({ bok: ' bok', tax: ' tax', lm: ' lm', tr: ' tr' }[c.t] || '');
+    el.className = 'cell' + (r.corner ? ' corner' : r.w > r.h ? ' wide' : '') + ({ bok: ' bok', tax: ' tax', lm: ' lm', tr: ' tr' }[c.t] || '');
     el.id = 'c' + i;
     Object.assign(el.style, { left: r.x + 1 + 'px', top: r.y + 1 + 'px', width: r.w - 2 + 'px', height: r.h - 2 + 'px' });
     let h = '';
@@ -741,8 +747,8 @@ function renderCell(i, fresh) {
   let mt = el.querySelector('.mtag'); const mk = mulOf(i), fm = festMul(i), dm = mk / fm;
   if (mk !== 1) {
     if (!mt) { mt = document.createElement('div'); mt.className = 'mtag'; el.appendChild(mt); }
-    const parts = []; if (fm !== 1) parts.push(fm > 1 ? '축제' : '철 지남'); if (dm !== 1) parts.push(dm > 1 ? '장날' : '소문');
-    mt.textContent = parts.join('·') + ' ' + (mk >= 1 ? '×' + mk : mk === .5 ? '½' : '¼');
+    const parts = []; if (fm !== 1) parts.push(fm > 1 ? '축제' : '철지남'); if (dm !== 1) parts.push(dm > 1 ? '장날' : '소문');
+    const FR = { .75: '¾', .5: '½', .375: '⅜', .25: '¼' }; mt.textContent = (el.classList.contains('wide') ? '' : parts.join('·') + ' ') + '×' + (FR[mk] || +mk.toFixed(2)); mt.title = parts.join('·');
     mt.dataset.k = mk > 1 ? 'up' : 'down';
   } else if (mt) mt.remove();
   // owner tag on the outer corner
@@ -793,13 +799,14 @@ function renderPlayers() {
     if (p.ferry) bd.push(['fe', '나룻배 탈 차례']);
     if (p.pay2) bd.push(['pay', '녹봉 두 배']);
     if (p.sell2) bd.push(['sell2', '두 배 매각권']);
+    if (p.debt) bd.push(['debt', '빚 ' + p.debt]);
     if (p.immune) bd.push(['imm', '파산 면제권']);
     if (ON && ON.online && ON.online[p.id] === false && !p.out) bd.push(['ex', '연결 끊김']);
     const [x, y, r] = seatPos(p);
     return `<div class="pcard ${!G.over && p === cur() ? 'cur' : ''} ${p.out ? 'out' : ''}" id="p${p.id}"
       style="--pc:${PCOL[p.id]};width:${CARD_W}px;left:${x - CARD_W / 2}px;top:${y - CARD_H / 2}px;height:${CARD_H}px;transform:rotate(${r}deg)">
       <div class="r1"><span class="who"><span class="seal">${esc(p.name.slice(0, 1))}</span>${esc(p.name)}${p.ai ? '<i>컴</i>' : ''}</span><span class="money">${p.out ? '파산' : fmt(UI.disp[p.id] ?? p.money)}</span></div>
-      <div class="r2"><span>땅 ${lands}</span><span>집 ${hs}</span><span>${p.laps}바퀴</span></div>
+      <div class="r2"><span>땅 ${lands}</span><span>집 ${hs}</span><span>녹봉 ${salaryOf(p)}</span></div>
       ${bd.length && !p.out ? `<div class="badges">${bd.map(b => `<span class="badge ${b[0]}">${b[1]}</span>`).join('')}</div>` : ''}</div>`;
   }).join('');
   $('#roundTxt').textContent = `${SEASONS[seasonOf()].n} · ` + (G.laps ? `${Math.min(...alive().map(q => q.laps)) + 1} / ${G.laps}바퀴` : `${Math.min(...alive().map(q => q.laps)) + 1}바퀴째`) + (G.endAt ? ` · 끝까지 ${Math.max(0, G.endAt - (G.tc || 0))}차례` : '');
@@ -871,7 +878,7 @@ function setSeason() {
   const S2 = SEASONS[k];
   y.style.setProperty('--yd', S2.yd);
   if (FX.k !== k) {
-    if (FX.k >= 0 && G.season !== k) { const n = Object.values(FEST).filter(f => f[0] === k).length; bigText(`${S2.n}이 왔어요 · 축제 ${n}곳`); log(`${S2.n}이 왔어요. 축제가 열린 ${n}곳은 통행료 두 배, 철 지난 곳은 반값이에요.`); }
+    if (FX.k >= 0 && G.season !== k) { const n = Object.values(FEST).filter(f => f[0] === k).length; bigText(`${S2.n}이 왔어요 · 축제 ${n}곳`); log(`${S2.n}이 왔어요. 축제가 열린 ${n}곳은 통행료 ×1.5, 철 지난 곳은 ×0.75예요.`); }
     G.season = k; FX.k = k; FX.parts = [];
   }
   if (!FX.raf) FX.raf = requestAnimationFrame(seasonTick);
@@ -1044,6 +1051,56 @@ function setActs(btns, txt) {
 const nameTag = p => `<b style="color:${lighten(PCOL[p.id])}">${esc(p.name)}</b>`;
 function lighten(h) { const n = parseInt(h.slice(1), 16); const f = v => Math.round(v + (255 - v) * .45); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; }
 
+// ---- 차례 시간 제한 ----
+// 사람 차례마다 60초. 시간이 지나면 주사위는 저절로 굴리고, 고르는 창은 '안 하기' 쪽으로 넘겨요
+const TURN_SEC = +new URLSearchParams(location.search).get('tsec') || 60;
+const TMR = { on: (() => { try { return localStorage.getItem('paldo-timer') !== '0'; } catch (e) { return true; } })(), end: 0, id: 0, ctl: false, out: false, tok: 0, last: -1 };
+function stopTimer() { clearInterval(TMR.id); TMR.id = 0; TMR.out = false; const el = $('#timerTxt'); if (el) el.style.display = 'none'; }
+function startTimer(p) {
+  stopTimer(); TMR.tok++;
+  if (!TMR.on || p.ai || G.over || G.demo) return;
+  TMR.end = Date.now() + TURN_SEC * 1000; TMR.ctl = !ON || isActive(); TMR.last = -1;
+  const tok = TMR.tok, el = $('#timerTxt'); el.style.display = '';
+  TMR.id = setInterval(() => {
+    if (tok !== TMR.tok || G.over) return stopTimer();
+    if (UI.menu) { TMR.end += 250; return; } // 메뉴 보는 동안은 멈춤
+    const left = Math.max(0, Math.ceil((TMR.end - Date.now()) / 1000));
+    el.textContent = TMR.out ? '시간 끝!' : `남은 시간 ${left}초`; el.classList.toggle('low', left <= 10);
+    if (left <= 5 && left > 0 && left !== TMR.last) { TMR.last = left; sfx('tap'); }
+    if (left > 0 || !TMR.ctl) return;
+    if (!TMR.out) { TMR.out = true; floatAt(p, '시간 끝!', '#a8433a'); log(`${esc(p.name)}: 시간이 다 돼서 저절로 넘어가요.`); }
+    autoStep();
+  }, 250);
+}
+let autoBusy = 0;
+function autoStep() {
+  if (Date.now() - autoBusy < 700) return; autoBusy = Date.now();
+  const m = $('#modal'), c = $('#mcard');
+  if (m.classList.contains('on') && !UI.mirror) {
+    const vis = b => b && !b.disabled && b.offsetParent;
+    // 땅 팔기 창: 싼 땅부터 골라서 팔기
+    const boxes = [...c.querySelectorAll('.sell input')];
+    if (boxes.length) {
+      const sb = c.querySelector('[data-v="sell"]');
+      for (const x of boxes) { if (vis(sb)) break; if (!x.checked) { x.checked = true; x.onchange && x.onchange(); } }
+      if (vis(sb)) sb.click(); return;
+    }
+    // 지리 문제: 아무거나 하나
+    const qs = [...c.querySelectorAll('.qo')].filter(vis);
+    if (qs.length) { qs[Math.floor(Math.random() * qs.length)].click(); return; }
+    for (const v of ['no', 'n', 'keep', 'skip', 'x', 'e', 'ok', 'see', 'sell']) { const b = c.querySelector(`[data-v="${v}"]`); if (vis(b)) { b.click(); return; } }
+    const any = [...c.querySelectorAll('[data-v]')].find(vis); if (any) any.click();
+    return;
+  }
+  if (UI.pick && UI.pickFn) {
+    const cancel = [...document.querySelectorAll('#acts button')].find(b => /안 |나중에|그만/.test(b.textContent));
+    if (cancel) { cancel.click(); return; }
+    const fk = document.querySelector('.cell .fk'); if (fk) { UI.pickFn(+fk.parentElement.id.slice(1)); return; }
+  }
+  const acts = [...document.querySelectorAll('#acts button')].filter(b => !b.disabled);
+  const pref = acts.find(b => /주사위|끝내기|넘기기|배 안 타고/.test(b.textContent)) || acts[0];
+  if (pref && !UI.busy) pref.click();
+}
 async function startTurn() {
   if (G.over) return showEnd();
   const p = cur();
@@ -1051,6 +1108,7 @@ async function startTurn() {
   renderAll();
   if (turnBoard(p.seat)) await sleep(1000);
   UI.busy = false; renderAll();
+  startTimer(p);
   if (ON && !isActive()) { waitTurn(); return; }
   if (ON) { if (G.phase === 'act') { G.phase = 'roll'; return endTurn(false); } G.phase = 'roll'; }
   if (p.ferry) {
@@ -1070,6 +1128,8 @@ async function startTurn() {
   }
   const acts = [{ t: '주사위 굴리기', f: () => doRoll() }];
   if (p.sell2 && owns(p).length) acts.push({ t: '두 배 매각권 쓰기', cls: 'blue', f: () => useSell2(p) });
+  if (p.debt && p.money >= p.debt) acts.push({ t: `빚 다 갚기 ${fmt(p.debt)}`, cls: 'sub', f: () => { repayDebt(p, p.debt); save(); startTurn(); } });
+  if (p.ai && p.debt && p.money >= p.debt + 150) repayDebt(p, p.debt);
   setActs(acts, `${nameTag(p)}의 차례`);
   if (p.ai && p.sell2 && owns(p).length && p.money < 80) { await sleep(650); return useSell2(p); }
   if (p.ai) { await sleep(650); doRoll(); }
@@ -1081,14 +1141,14 @@ function clearPick() {
 // what happens if you sail to cell i
 function ferryInfo(p, i) {
   const c = CELLS[i], s = G.cells[i], fare = G.cells[32].owner === p.id ? 0 : FERRY_FARE;
-  const pass = i < 30, money = p.money - fare + (pass ? SALARY : 0);
+  const pass = i < 30, money = p.money - fare + (pass ? salaryOf(p) : 0);
   let k = 'etc', tag = '', say = '';
   if (c.t === 'city' || c.t === 'lm' || c.t === 'tr') {
     if (s.owner < 0) { k = c.p <= money ? 'buy' : 'etc'; tag = c.p <= money ? '살 수 있음' : '돈 모자람'; say = c.p <= money ? `주인 없는 땅이에요. ${c.p}만에 살 수 있어요.` : `주인 없는 땅이지만 ${c.p}만이라 돈이 모자라요.`; }
     else if (s.owner === p.id) { const room = c.t === 'city' && BLD.some((b, k2) => s.b[k2] < b.max); k = 'mine'; tag = room ? '집 짓기' : '내 땅'; say = room ? '내 땅이에요. 집을 더 지을 수 있어요.' : '내 땅이에요. 더 지을 집은 없어요.'; }
     else { k = 'risk'; tag = `-${tollOf(i)}만`; say = `${esc(G.players[s.owner].name)}의 땅이에요. 통행료 <b>${tollOf(i)}만</b>을 내야 해요.`; }
   } else if (c.t === 'store') { k = G.store > 0 ? 'buy' : 'etc'; tag = `곳간 ${G.store}만`; say = `곳간에 모인 ${fmt(G.store)}을 받아요.`; }
-  else if (c.t === 'start') { tag = '녹봉'; say = `출발에서 녹봉 ${SALARY}만을 받아요.`; }
+  else if (c.t === 'start') { tag = '녹봉'; say = `출발에서 녹봉 ${salaryOf(p)}만을 받아요.`; }
   else if (c.t === 'bok') { tag = '복'; say = '복주머니를 하나 뽑아요.'; }
   else if (c.t === 'tax') { k = 'risk'; tag = `-${TAX}만`; say = `세금 ${TAX}만을 내요.`; }
   else if (c.t === 'exile') { k = 'risk'; tag = '귀양'; say = '유배지에서 세 번 쉬어야 해요.'; }
@@ -1103,13 +1163,13 @@ function markFerry(p) {
   });
 }
 function ferryRecs(p) {
-  const recs = [], money = p.money - FERRY_FARE + SALARY;
+  const recs = [], money = p.money - FERRY_FARE + salaryOf(p);
   if (G.store >= 20) recs.push({ i: 20, t: `곳간 (${G.store}만 받기)`, cls: 'blue' });
   let best = -1; CELLS.forEach((c, i) => { if (c.p && G.cells[i].owner < 0 && c.p <= money - 20 && (best < 0 || c.p > CELLS[best].p)) best = i; });
   if (best >= 0) recs.push({ i: best, t: `${c2(best)} 사러 가기 (${CELLS[best].p}만)`, cls: 'blue' });
   let mine = -1; CELLS.forEach((c, i) => { const s = G.cells[i]; if (c.t === 'city' && s.owner === p.id && BLD.some((b, k) => s.b[k] < b.max) && (mine < 0 || c.p > CELLS[mine].p)) mine = i; });
   if (mine >= 0 && recs.length < 3) recs.push({ i: mine, t: `${c2(mine)}에 집 짓기`, cls: 'blue' });
-  if (!recs.length) recs.push({ i: 0, t: `출발 (녹봉 ${SALARY}만)`, cls: 'blue' });
+  if (!recs.length) recs.push({ i: 0, t: `출발 (녹봉 ${salaryOf(p)}만)`, cls: 'blue' });
   return recs.slice(0, 3);
 }
 const c2 = i => CELLS[i].n;
@@ -1117,7 +1177,7 @@ async function ferryConfirm(i) {
   const p = cur(), f = ferryInfo(p, i), c = CELLS[i];
   const lines = [f.say];
   if (f.fare) lines.push(`뱃삯 ${f.fare}만을 ${G.cells[32].owner >= 0 && !G.players[G.cells[32].owner].out ? esc(G.players[G.cells[32].owner].name) + '에게' : '나라에'} 내요.`); else lines.push('거북선이 내 것이라 뱃삯이 없어요.');
-  if (f.pass) lines.push(`가는 길에 출발을 지나서 녹봉 ${SALARY}만을 받아요.`);
+  if (f.pass) lines.push(`가는 길에 출발을 지나서 녹봉 ${salaryOf(p)}만을 받아요.`);
   const v = await modal(`<h2>${c.n}${kindOf(i) ? `<small>${kindOf(i)}</small>` : ''}</h2>
     <ul class="flist">${lines.map(l => `<li>${l}</li>`).join('')}</ul>
     <div class="row"><button class="btn" data-v="go">여기로 가기</button><button class="btn sub" data-v="no">다른 곳</button></div>`, topCol(i), '', true);
@@ -1196,10 +1256,11 @@ async function moveSteps(p, n, fast = false) {
   await sleep(160);
 }
 function passStart(p) {
-  p.laps++;
-  const n = p.pay2 ? SALARY * 2 : SALARY;
+  const base = salaryOf(p); p.laps++;
+  const n = p.pay2 ? base * 2 : base;
   if (p.pay2) { p.pay2--; floatAt(p, '녹봉 두 배!', '#c9952f'); }
   give(p, n); log(`${esc(p.name)}: 출발을 지나 녹봉 ${n}만을 받아요.`); renderPlayers();
+  if (p.debt) repayDebt(p, Math.ceil(n / 2));
 }
 async function jumpTo(p, i) { await moveSteps(p, (i - p.pos + NC) % NC, true); await resolve(p, true); }
 async function sendExile(p) {
@@ -1224,7 +1285,7 @@ async function resolve(p, fromCard = false) {
   if (c.t === 'city' || c.t === 'lm' || c.t === 'tr') {
     if (s.owner < 0) await offerBuy(p, i);
     else if (s.owner === p.id) { if (c.t === 'city') await offerBuild(p, i); }
-    else await payToll(p, i);
+    else { await payToll(p, i); await offerTakeover(p, i); }
   } else if (c.t === 'bok') await drawCard(p);
   else if (c.t === 'tax') { await info(c.n, `나라에 세금 ${TAX}만을 내요. 낸 돈은 곳간에 모여요.`, '#2b2520', p); await pay(p, TAX, null, true); log(`${esc(p.name)}: 세금 ${TAX}만을 냈어요.`); }
   else if (c.t === 'store') {
@@ -1361,6 +1422,32 @@ async function doBuy(p, i, land, q) {
   floatAt(p, land ? '샀어요!' : '지었어요!', PCOL[p.id]);
   log(`${esc(p.name)}: ${c.n}에 ${what}${land && !q.some(n => n) ? '을' : ''} ${land ? '샀어요' : '지었어요'} (${fmt(cost)}).`);
 }
+// 땅 인수: 남의 땅(도시)에서 통행료를 낸 뒤, 땅+집 값의 1.5배를 주인에게 주면 그 땅을 가져와요. 대궐이 있는 땅은 못 가져가요
+const TAKE_RATE = 1.5, TAKE_LAPS = 3; // 출발을 세 번 지난 뒤(4바퀴째)부터 인수할 수 있어요
+const takePrice = i => Math.round(cellValue(i) * TAKE_RATE);
+async function offerTakeover(p, i) {
+  const c = CELLS[i], s = G.cells[i];
+  if (p.out || c.t !== 'city' || s.owner < 0 || s.owner === p.id || s.b[2] || p.laps < TAKE_LAPS) return;
+  const o = G.players[s.owner]; if (o.out) return;
+  const price = takePrice(i);
+  if (p.money < price) return;
+  let v;
+  if (p.ai) v = p.money - price >= 180 ? 'y' : 'n';
+  else {
+    const hs = s.b.some(x => x) ? ` (집 ${BLD.map((b, k) => s.b[k] ? b.n + (s.b[k] > 1 ? ' ' + s.b[k] + '채' : '') : '').filter(Boolean).join(', ')} 포함)` : '';
+    const pr = modal(`${picOf(i)}<h2>${c.n} 인수<small>${esc(o.name)}의 땅</small></h2>
+      <p><b>${fmt(price)}</b>을 ${esc(o.name)}에게 주고 이 땅을 가져올 수 있어요${hs}.<br><span class="muted">땅과 집 값 ${fmt(cellValue(i))}의 1.5배 · 내 통행료가 되면 ${fmt(tollOf(i))}</span></p>
+      <div class="row"><button class="btn" data-v="y">인수하기</button><button class="btn sub" data-v="n">안 해요</button></div>`, topCol(i));
+    v = await pr;
+  }
+  if (v !== 'y') return;
+  setMoney(p, -price); setMoney(o, price); flyCoins($('#p' + p.id), $('#p' + o.id), price); sfx('build');
+  s.owner = p.id; renderCell(i, true); renderPlayers();
+  const el = $('#c' + i); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  floatAt(p, '인수!', PCOL[p.id]);
+  log(`${esc(p.name)}: ${esc(o.name)}의 ${eul(CELLS[i].n)} ${fmt(price)}에 인수했어요.`);
+  if (p.laps >= 1 && !p.out) await offerBuild(p, i);
+}
 async function payToll(p, i) {
   const c = CELLS[i], o = G.players[G.cells[i].owner], t = tollOf(i);
   if (o.out) return;
@@ -1398,6 +1485,7 @@ async function pay(p, n, to, store = false) {
     log(`${esc(p.name)}: 파산 면제권으로 ${fmt(paid)}만 내고 나머지 ${fmt(n - paid)}은 면제받았어요.`);
     renderPlayers(); return;
   }
+  if (p.money < n) await askLoan(p, n);
   if (p.money < n) await raise(p, n);
   const paid = Math.min(n, Math.max(0, p.money));
   setMoney(p, -paid); sfx('pay');
@@ -1407,6 +1495,37 @@ async function pay(p, n, to, store = false) {
   if (store) G.store += paid;
   renderPlayers();
   if (paid < n) await bankrupt(p, to);
+}
+// 나라 빚: 모자랄 때 땅 대신 빌려요. 빌린 돈의 1.2배를 갚아요. 출발을 지날 때 녹봉 절반으로 갚아 나가요
+const LOAN_MAX = 200, LOAN_RATE = 1.2;
+const loanRoom = p => Math.max(0, Math.floor((LOAN_MAX - (p.debt || 0)) / LOAN_RATE / 10) * 10);
+async function askLoan(p, n) {
+  const room = loanRoom(p), short = n - p.money;
+  if (room <= 0) return;
+  const amt = Math.min(room, Math.ceil(short / 10) * 10), back = Math.round(amt * LOAN_RATE);
+  const auto = p.ai || (ON && p.uid !== ON.uid);
+  let v;
+  if (auto) v = (p.money + amt >= n || !owns(p).length) ? 'y' : 'n';
+  else {
+    const sell = owns(p).length;
+    v = await modal(`<h2>나라 빚 내기<small>${esc(p.name)}</small></h2>
+      <p>${fmt(n)}을 내야 하는데 ${fmt(p.money)}밖에 없어요.</p>
+      <ul class="flist"><li><b>빚 내기</b> — 나라에서 <b>${fmt(amt)}</b>을 빌려요. 갚을 돈은 <b>${fmt(back)}</b>. 출발을 지날 때 녹봉 절반씩 갚아요.${p.money + amt < n ? ' (그래도 모자란 만큼은 땅을 팔아요)' : ''}</li>
+      ${sell ? '<li><b>땅 팔기</b> — 빚 없이 땅을 반값에 팔아서 내요.</li>' : ''}</ul>
+      <p class="muted">지금 빚 ${fmt(p.debt || 0)} · 빚은 ${fmt(LOAN_MAX)}까지</p>
+      <div class="row"><button class="btn blue" data-v="y">빚 내기</button>${sell ? '<button class="btn sub" data-v="n">땅 팔기</button>' : ''}</div>`, '#2f527c');
+  }
+  if (v !== 'y') return;
+  p.debt = (p.debt || 0) + back; give(p, amt);
+  floatAt(p, '빚 +' + fmt(amt), '#2f527c');
+  log(`${esc(p.name)}: 나라에서 ${fmt(amt)}을 빌렸어요. 갚을 빚 ${fmt(p.debt)}.`);
+  renderPlayers();
+}
+function repayDebt(p, max) {
+  const r = Math.min(p.debt || 0, max, Math.max(0, p.money)); if (r <= 0) return;
+  p.debt -= r; setMoney(p, -r); floatAt(p, '빚 갚기 -' + fmt(r), '#2f527c');
+  log(`${esc(p.name)}: 빚 ${fmt(r)}을 갚았어요.${p.debt ? ` 남은 빚 ${fmt(p.debt)}.` : ' 빚을 다 갚았어요!'}`);
+  renderPlayers();
 }
 async function askPardon(p, n, to) {
   const sell = owns(p).reduce((t, i) => t + Math.floor(cellValue(i) / 2), 0);
@@ -1459,7 +1578,7 @@ async function raise(p, need) {
   renderPlayers();
 }
 async function bankrupt(p, to) {
-  p.out = true; p.money = 0; p.ferry = false;
+  p.out = true; p.money = 0; p.ferry = false; p.debt = 0;
   G.cells.forEach(c => { if (c.owner === p.id) { c.owner = -1; c.b = [0, 0, 0]; } });
   sfx('bad'); renderAll(); CELLS.forEach((_, i) => renderCell(i, true));
   await info('파산', `${iga(esc(p.name))} 더는 낼 돈이 없어 판에서 나가요.`, '#2b2520', cur());
@@ -1625,8 +1744,11 @@ async function quiz(p) {
   else if (hard) { log(`${esc(p.name)}: 어려운 지리 문제를 틀려 10만을 곳간에 내요.`); await toStore(p, 10); }
   else log(`${esc(p.name)}: 지리 문제를 틀렸어요.`);
 }
+// 특별 카드를 조금 더 자주: 4장은 한 벌에 두 장씩 들어가요
+const SP_EXTRA = ['임금님의 상', '팔도 명승 유람', '부르는 게 값', '집 맞바꾸기'];
+function newDeck() { return shuffle(DECK.map((_, i) => i).concat(SP_EXTRA.map(n => DECK.findIndex(c => c.n === n)).filter(i => i >= 0))); }
 async function drawCard(p) {
-  if (!G.deck.length) G.deck = shuffle(DECK.map((_, i) => i));
+  if (!G.deck.length) G.deck = newDeck();
   const k = G.deck.pop(), c = DECK[k];
   sfx('card');
   const pr = modal(`<div class="bok-card ${c.sp ? 'sp' : ''}"><i class="ic ic-pouch seal"></i>${c.sp ? '<div class="spl">특별 카드</div>' : c.hol ? '<div class="spl hol">명절</div>' : ''}<h2 style="justify-content:center">${c.n}</h2><p>${c.d}</p>
@@ -1673,6 +1795,7 @@ function endTurn(again) {
   startTurn();
 }
 async function showEnd() {
+  stopTimer();
   G.over = true; save(); setActs([]); renderAll();
   const rank = [...G.players].sort((a, b) => (a.out - b.out) || assets(b) - assets(a));
   const w = rank[0];
@@ -1687,10 +1810,12 @@ async function showEnd() {
 
 // ---------- menu & rules ----------
 const RULE_PAGES = [
-  ['기본', [['주사위', '두 개를 굴려 나온 만큼 가요'], ['같은 눈', '한 번 더! 세 번 연속이면 <b>귀양</b>'], ['출발', `지날 때마다 녹봉 <b>${SALARY}만</b>`], ['시작 돈', `<b>${START_MONEY}만</b>`]]],
+  ['기본', [['주사위', '두 개를 굴려 나온 만큼 가요'], ['같은 눈', '한 번 더! 세 번 연속이면 <b>귀양</b>'], ['출발', `지날 때마다 녹봉 — 처음 <b>${SALARY}만</b>, 한 바퀴마다 <b>+${SAL_UP}만</b> (최대 ${SAL_MAX}만)`], ['시작 돈', `<b>${START_MONEY}만</b>`]]],
   ['땅과 집', [['땅', '주인 없는 땅에 서면 살 수 있어요'], ['집', '출발을 <b>한 번 지난 뒤</b>부터 지어요'], ['종류', '초가집(2채까지) · 기와집 · 대궐'], ['더 짓기', '내 땅에 다시 서면 더 지어요']]],
   ['통행료', [['남의 땅', '서면 통행료를 내요'], ['계산', '땅 통행료 + 지은 집들 통행료를 <b>모두 더해요</b>'], ['명소·탈것', '집은 못 짓고 통행료가 정해져 있어요'], ['부적', '면제 부적은 <b>쓸지 말지 골라요</b>']]],
-  ['계절과 축제', [['계절', '한 바퀴마다 봄 → 여름 → 가을 → 겨울'], ['축제', '그 고장 축제 계절엔 통행료 <b>두 배</b>'], ['철 지남', '반대 계절엔 통행료 <b>반값</b>'], ['보기', '칸에 「축제 ×2」, 「철 지남 ½」 딱지가 붙어요']]],
+  ['땅 인수', [['언제', '<b>세 바퀴</b>를 돈 뒤부터, 남의 땅에서 통행료를 낸 뒤'], ['값', '땅과 집 값의 <b>1.5배</b>를 주인에게 줘요'], ['안 되는 땅', '<b>대궐</b>이 있는 땅, 명소·탈것'], ['그다음', '집도 같이 내 것이 되고, 바로 더 지을 수 있어요']]],
+  ['나라 빚', [['빌리기', '돈이 모자라면 땅 팔기 전에 <b>빚</b>을 낼 수 있어요'], ['이자', '빌린 돈의 <b>1.2배</b>를 갚아요 (빚은 200만까지)'], ['갚기', '출발을 지날 때 녹봉 <b>절반</b>씩 자동으로, 차례 시작에 한 번에 갚기도 돼요'], ['재산', '끝날 때 재산에서 빚을 빼요']]],
+  ['계절과 축제', [['계절', '한 바퀴마다 봄 → 여름 → 가을 → 겨울'], ['축제', '그 고장 축제 계절엔 통행료 <b>×1.5</b>'], ['철 지남', '반대 계절엔 통행료 <b>×0.75</b>'], ['보기', '칸에 「축제 ×1.5」, 「철 지남 ×0.75」 딱지가 붙어요']]],
   ['특별한 칸', [['복주머니', '쪽지 한 장! 지리 문제와 <b>특별 카드</b>도 나와요'], ['유배지', '<b>세 번 쉬기</b> · 같은 눈이나 탈출 부적이면 바로 나와요'], ['조세·곳간', '세금·벌금은 곳간에 모이고, 곳간 칸에 서면 다 가져가요'], ['나루터', `다음 차례에 원하는 칸으로 · 뱃삯 ${FERRY_FARE}만은 거북선 주인에게`]]],
   ['돈이 모자라면', [['팔기', '땅(+집)을 골라 나라에 <b>반값</b>으로 팔아요'], ['파산', '다 팔아도 모자라면 판에서 나가요'], ['끝', '한 명만 남거나 정한 바퀴를 다 돌면 끝'], ['우승', '재산(돈+땅+집)이 가장 많은 사람']]],
   ['알아 두면 좋은 것', [['칸 누르기', '그 고장 이야기와 <b>한국지리</b> 내용, 통행료를 볼 수 있어요'], ['자리', '자기 차례가 되면 판이 내 쪽으로 돌아와요'], ['부적 표시', '가진 부적은 내 이름 위에 떠 있어요']]],
@@ -1719,6 +1844,7 @@ async function menuMain() {
       <button class="mrow" data-v="rules"><span>규칙 보기</span><span class="st">6쪽 ›</span></button>
       <button class="mrow" data-v="rot"><span>차례마다 판 돌리기</span><span class="sw ${G.rot ? 'on' : ''}"></span></button>
       <button class="mrow" data-v="snd"><span>소리</span><span class="sw ${SND.on ? 'on' : ''}"></span></button>
+      <button class="mrow" data-v="timer"><span>차례 시간 제한 ${TURN_SEC}초</span><span class="sw ${TMR.on ? 'on' : ''}"></span></button>
       <button class="mrow" data-v="bgm"><span>가야금 배경음</span><span class="sw ${SND.bgm ? 'on' : ''}"></span></button>
       <button class="mrow" data-v="end"><span>${G.endAt ? '끝내기 약속 풀기' : '이만 끝내기 (모두 합의)'}</span><span class="st">${G.endAt ? `${Math.max(0, G.endAt - (G.tc || 0))}차례 남음 ›` : '›'}</span></button>
       <button class="mrow" data-v="quit"><span>포기하기 (파산)</span><span class="st">›</span></button>
@@ -1727,6 +1853,7 @@ async function menuMain() {
     <div class="row"><button class="btn" data-v="x">닫기</button></div>`, null, '', true);
   if (v === 'rules') { await showRules(); continue; }
   if (v === 'rot') { G.rot = !G.rot; save(); turnBoard(cur().seat); continue; }
+  if (v === 'timer') { TMR.on = !TMR.on; try { localStorage.setItem('paldo-timer', TMR.on ? '1' : '0'); } catch (e) {} if (!TMR.on) stopTimer(); continue; }
   if (v === 'bgm') { SND.bgm = !SND.bgm; try { localStorage.setItem('paldo-bgm', SND.bgm ? '1' : '0'); } catch (e) {} continue; }
   if (v === 'snd') { SND.on = !SND.on; try { localStorage.setItem('paldo-snd', SND.on ? '1' : '0'); } catch (e) {} sfx('tap'); continue; }
   break; }
@@ -1922,7 +2049,7 @@ $('#go').onclick = () => {
   }
   if (tq.get('ferry')) { G.players[0].ferry = true; G.players[0].pos = 30; }
   enterGame();
-  if (tq.get('card')) { setTimeout(async () => { UI.busy = true; G.deck = [DECK.findIndex(c => c.n === tq.get('card'))]; G.players[0].money = +(tq.get('money') || 300); if (tq.get('setup')) { Object.assign(G.cells, { 13: { owner: 1, b: [0, 1, 0] }, 34: { owner: 1, b: [2, 0, 0] }, 16: { owner: 0, b: [2, 0, 0] }, 21: { owner: 0, b: [0, 0, 1] }, 29: { owner: 0, b: [0, 0, 0] } }); window.__G = () => G; } if (tq.get('s2')) { G.players[0].sell2 = 1; G.players[0].pos = 0; renderAll(); UI.busy = false; return startTurn(); } if (tq.get('pardon')) G.players[0].immune = 1; renderAll(); await drawCard(G.players[0]); if (tq.get('pardon')) await pay(G.players[0], 120, G.players[1]); }, 1500); }
+  if (tq.get('card')) { setTimeout(async () => { UI.busy = true; G.deck = [DECK.findIndex(c => c.n === tq.get('card'))]; G.players[0].money = +(tq.get('money') || 300); if (tq.get('setup')) { Object.assign(G.cells, { 13: { owner: 1, b: [0, 1, 0] }, 34: { owner: 1, b: [2, 0, 0] }, 16: { owner: 0, b: [2, 0, 0] }, 21: { owner: 0, b: [0, 0, 1] }, 29: { owner: 0, b: [0, 0, 0] } }); window.__G = () => G; if (tq.get('pos')) { G.players[0].pos = +tq.get('pos'); renderAll(); } if (tq.get('laps')) G.players[0].laps = +tq.get('laps'); } if (tq.get('s2')) { G.players[0].sell2 = 1; G.players[0].pos = 0; renderAll(); UI.busy = false; return startTurn(); } if (tq.get('pardon')) G.players[0].immune = 1; renderAll(); await drawCard(G.players[0]); if (tq.get('pardon')) await pay(G.players[0], 120, G.players[1]); }, 1500); }
   if (tq.get('sell')) { const p = G.players[0]; p.money = 8; setTimeout(() => raise(p, 70), 1500); }
 };
 $('#cont').onclick = () => { const s = loadSave(); if (s) { G = s; enterGame(); } };
@@ -2304,8 +2431,8 @@ layout(); showStart();
     const [p, q] = G.players; G.cells[9] = { owner: 0, b: [1, 0, 0] }; p.money = 5; p.immune = 1;
     await pay(p, 100, q);
     res.push({ card: '[면제권 실제 사용]', err: '', bad: (p.money === 0 && !p.out && G.cells[9].owner === 0 && q.money === 305 && p.immune === 0) ? '' : 'pardon ' + JSON.stringify([p.money, p.out, G.cells[9].owner, q.money, p.immune]), money: p.money + '/' + q.money, pos: p.pos, store: G.store });
-    p.pay2 = 1; const m0 = p.money; passStart(p);
-    res.push({ card: '[녹봉 두 배 실제]', err: '', bad: p.money - m0 === SALARY * 2 && !p.pay2 ? '' : 'pay2 ' + (p.money - m0), money: p.money, pos: p.pos, store: G.store });
+    p.pay2 = 1; const m0 = p.money, s0 = salaryOf(p); passStart(p);
+    res.push({ card: '[녹봉 두 배 실제]', err: '', bad: p.money - m0 === s0 * 2 && !p.pay2 ? '' : 'pay2 ' + (p.money - m0), money: p.money, pos: p.pos, store: G.store });
     G.cells[3] = { owner: 1, b: [0, 0, 0] }; const t0 = tollOf(3); G.mul = { 3: { k: 2, until: (G.tc || 0) + 2 } }; const t1 = tollOf(3); endTurn.call; G.tc = (G.tc || 0) + 2;
     for (const i in G.mul) if (G.mul[i].until <= G.tc) delete G.mul[i];
     res.push({ card: '[장날 ×2 실제]', err: '', bad: t1 === t0 * 2 && tollOf(3) === t0 ? '' : 'mul ' + [t0, t1, tollOf(3)], money: '', pos: '', store: '' });
