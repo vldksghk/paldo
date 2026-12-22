@@ -266,6 +266,7 @@ span.chip{background:rgba(239,230,210,.16);color:#f4ecd9;box-shadow:none;font-we
 .sw.on{background:#3f7d55}.sw.on::after{left:21px}
 .code{font-size:40px;letter-spacing:.3em;font-weight:700;text-align:center;padding:6px 0;border-radius:10px;background:var(--paper2)}
 .watch{font-size:12px;color:var(--ink2);margin:-4px 0 6px;text-align:center}
+#debtBtn{background:#5b4a3a;color:#fff}
 #timerTxt{font-variant-numeric:tabular-nums}#timerTxt.low{background:#a8433a;color:#fff}
 #reacts{position:absolute;z-index:45;display:none;flex-wrap:wrap;gap:5px;width:300px;max-width:70vw;padding:10px;border-radius:12px;background:var(--paper);box-shadow:0 8px 24px rgba(0,0,0,.4)}
 #reacts .chatrow{display:flex;gap:6px;width:100%;margin-bottom:4px}
@@ -348,7 +349,7 @@ span.chip{background:rgba(239,230,210,.16);color:#f4ecd9;box-shadow:none;font-we
     <div id="bigTxt"></div>
   </div>
   <div id="seats"></div>
-  <div id="chips"><button class="chip" id="menuBtn">메뉴</button><button class="chip" id="reactBtn" style="display:none">반응·채팅</button><span class="chip" id="roundTxt"></span><span class="chip" id="timerTxt" style="display:none"></span></div>
+  <div id="chips"><button class="chip" id="menuBtn">메뉴</button><button class="chip" id="reactBtn" style="display:none">반응·채팅</button><button class="chip" id="debtBtn" style="display:none">빚 갚기</button><span class="chip" id="roundTxt"></span><span class="chip" id="timerTxt" style="display:none"></span></div>
   <div id="reacts"></div>
 
   <div id="modal"><div id="mrot"><div class="card" id="mcard"></div></div></div>
@@ -790,6 +791,7 @@ function placeTokens() {
   }
 }
 function renderPlayers() {
+  updDebtBtn();
   $('#seats').innerHTML = G.players.map(p => {
     const lands = owns(p).length, hs = G.cells.reduce((t, s) => t + (s.owner === p.id ? s.b[0] + s.b[1] + s.b[2] : 0), 0);
     const bd = [];
@@ -1128,7 +1130,6 @@ async function startTurn() {
   }
   const acts = [{ t: '주사위 굴리기', f: () => doRoll() }];
   if (p.sell2 && owns(p).length) acts.push({ t: '두 배 매각권 쓰기', cls: 'blue', f: () => useSell2(p) });
-  if (p.debt && p.money >= p.debt) acts.push({ t: `빚 다 갚기 ${fmt(p.debt)}`, cls: 'sub', f: () => { repayDebt(p, p.debt); save(); startTurn(); } });
   if (p.ai && p.debt && p.money >= p.debt + 150) repayDebt(p, p.debt);
   setActs(acts, `${nameTag(p)}의 차례`);
   if (p.ai && p.sell2 && owns(p).length && p.money < 80) { await sleep(650); return useSell2(p); }
@@ -1261,6 +1262,7 @@ function passStart(p) {
   if (p.pay2) { p.pay2--; floatAt(p, '녹봉 두 배!', '#c9952f'); }
   give(p, n); log(`${esc(p.name)}: 출발을 지나 녹봉 ${n}만을 받아요.`); renderPlayers();
   if (p.debt) repayDebt(p, Math.ceil(n / 2));
+  if (p.debt) { const add = Math.ceil(p.debt * LATE_RATE); p.debt += add; log(`${esc(p.name)}: 남은 빚에 연체 이자 ${fmt(add)}이 붙었어요. 빚 ${fmt(p.debt)}.`); renderPlayers(); }
 }
 async function jumpTo(p, i) { await moveSteps(p, (i - p.pos + NC) % NC, true); await resolve(p, true); }
 async function sendExile(p) {
@@ -1427,7 +1429,7 @@ const TAKE_RATE = 1.5, TAKE_LAPS = 3; // 출발을 세 번 지난 뒤(4바퀴째
 const takePrice = i => Math.round(cellValue(i) * TAKE_RATE);
 async function offerTakeover(p, i) {
   const c = CELLS[i], s = G.cells[i];
-  if (p.out || c.t !== 'city' || s.owner < 0 || s.owner === p.id || s.b[2] || p.laps < TAKE_LAPS) return;
+  if (p.out || c.t !== 'city' || s.owner < 0 || s.owner === p.id || s.b[2] || p.laps < TAKE_LAPS || p.debt) return;
   const o = G.players[s.owner]; if (o.out) return;
   const price = takePrice(i);
   if (p.money < price) return;
@@ -1460,7 +1462,7 @@ async function payToll(p, i) {
       p.free--; floatAt(p, '면제 부적!', '#2f527c'); sfx('card'); renderPlayers();
       log(`${esc(p.name)}: 면제 부적으로 ${c.n} 통행료 ${t}만을 안 냈어요.`); return;
     }
-    await pay(p, t, o);
+    const m0 = o.money; await pay(p, t, o); seizeDebt(o, o.money - m0);
     if (!p.out) log(`${esc(p.name)}: 부적을 아끼고 ${c.n} 통행료 ${t}만을 냈어요.`);
     return;
   }
@@ -1469,7 +1471,7 @@ async function payToll(p, i) {
     <div class="row"><button class="btn" data-v="ok">내기</button></div>`, topCol(i));
   if (p.ai) aiPress('ok');
   await pr;
-  await pay(p, t, o);
+  const m0 = o.money; await pay(p, t, o); seizeDebt(o, o.money - m0);
   if (!p.out) log(`${esc(p.name)}: ${c.n} 통행료 ${t}만을 ${esc(o.name)}에게 냈어요.`);
 }
 
@@ -1497,7 +1499,7 @@ async function pay(p, n, to, store = false) {
   if (paid < n) await bankrupt(p, to);
 }
 // 나라 빚: 모자랄 때 땅 대신 빌려요. 빌린 돈의 1.2배를 갚아요. 출발을 지날 때 녹봉 절반으로 갚아 나가요
-const LOAN_MAX = 200, LOAN_RATE = 1.2;
+const LOAN_MAX = 200, LOAN_RATE = 1.2, LATE_RATE = .1;
 const loanRoom = p => Math.max(0, Math.floor((LOAN_MAX - (p.debt || 0)) / LOAN_RATE / 10) * 10);
 async function askLoan(p, n) {
   const room = loanRoom(p), short = n - p.money;
@@ -1519,6 +1521,40 @@ async function askLoan(p, n) {
   p.debt = (p.debt || 0) + back; give(p, amt);
   floatAt(p, '빚 +' + fmt(amt), '#2f527c');
   log(`${esc(p.name)}: 나라에서 ${fmt(amt)}을 빌렸어요. 갚을 빚 ${fmt(p.debt)}.`);
+  renderPlayers();
+}
+// 빚 갚기 버튼: 언제든(다른 창이 떠 있지 않을 때) 원하는 만큼 갚아요
+const debtors = () => !G ? [] : ON ? [G.players[ON.pid]].filter(q => q && !q.out && q.debt) : alive().filter(q => !q.ai && q.debt);
+function updDebtBtn() { const b = $('#debtBtn'); if (b) b.style.display = G && !G.over && debtors().length ? '' : 'none'; }
+$('#debtBtn').onclick = async () => {
+  if (UI.menu || ($('#modal').classList.contains('on') && !UI.mirror)) return;
+  UI.menu = true;
+  try {
+    if (UI.mirror) { $('#modal').classList.remove('on', 'mirror'); UI.mirror = false; }
+    const ds = debtors(); if (!ds.length) return;
+    let p = ds[0];
+    if (ds.length > 1) {
+      const v = await modal(`<h2>누가 빚을 갚을까요?</h2><div class="row" style="flex-direction:column">${ds.map(q => `<button class="btn" data-v="${q.id}" style="background:${PCOL[q.id]}">${esc(q.name)} · 빚 ${fmt(q.debt)}</button>`).join('')}</div><div class="row"><button class="btn sub" data-v="x">취소</button></div>`, null, '', true);
+      if (v === 'x' || v == null) return; p = G.players[+v];
+    }
+    const most = Math.min(p.debt, Math.max(0, p.money));
+    if (most <= 0) { await modal(`<h2>빚 갚기</h2><p>갚을 돈이 없어요. 지금 빚 ${fmt(p.debt)}</p><div class="row"><button class="btn" data-v="x">닫기</button></div>`, null, '', true); return; }
+    const amts = [10, 30, 50, 100].filter(a => a < most);
+    const v = await modal(`<h2>빚 갚기<small>${esc(p.name)}</small></h2><p>지금 빚 <b>${fmt(p.debt)}</b> · 가진 돈 ${fmt(p.money)}<br><span class="muted">얼마를 갚을까요?</span></p>
+      <div class="row">${amts.map(a => `<button class="btn sub" data-v="${a}">${fmt(a)}</button>`).join('')}</div><div class="row"><button class="btn" data-v="${most}" style="background:#5b4a3a">${most === p.debt ? '다 갚기 · ' : '가진 만큼 · '}${fmt(most)}</button></div>
+      <div class="row"><button class="btn sub" data-v="x">취소</button></div>`, '#5b4a3a', '', true);
+    const a = +v; if (!(a > 0)) return;
+    if (ON && !isActive()) { ON.net.react(ON.code, { kind: 'repay', pid: p.id, amt: a, from: ON.uid }); log('빚 갚기를 보냈어요. 차례 중인 사람 화면에서 처리돼요.'); return; }
+    repayDebt(p, a); syncNow();
+  } finally { UI.menu = false; }
+};
+function syncNow() { save(); if (ON && isActive()) { const st = JSON.stringify(G); ON.net.setState(ON.code, st); emit({ t: 'state', s: st }); } }
+// 빚 독촉: 빚이 있는 사람이 통행료를 받으면 절반을 바로 빚 갚는 데 써요
+function seizeDebt(o, got) {
+  if (!o || o.out || !o.debt || got <= 0) return;
+  const r = Math.min(o.debt, Math.ceil(got / 2), Math.max(0, o.money)); if (r <= 0) return;
+  o.debt -= r; setMoney(o, -r); floatAt(o, '빚 독촉 -' + fmt(r), '#5b4a3a');
+  log(`${esc(o.name)}: 받은 통행료에서 빚 ${fmt(r)}을 바로 갚았어요.${o.debt ? ` 남은 빚 ${fmt(o.debt)}.` : ' 빚을 다 갚았어요!'}`);
   renderPlayers();
 }
 function repayDebt(p, max) {
@@ -1814,7 +1850,7 @@ const RULE_PAGES = [
   ['땅과 집', [['땅', '주인 없는 땅에 서면 살 수 있어요'], ['집', '출발을 <b>한 번 지난 뒤</b>부터 지어요'], ['종류', '초가집(2채까지) · 기와집 · 대궐'], ['더 짓기', '내 땅에 다시 서면 더 지어요']]],
   ['통행료', [['남의 땅', '서면 통행료를 내요'], ['계산', '땅 통행료 + 지은 집들 통행료를 <b>모두 더해요</b>'], ['명소·탈것', '집은 못 짓고 통행료가 정해져 있어요'], ['부적', '면제 부적은 <b>쓸지 말지 골라요</b>']]],
   ['땅 인수', [['언제', '<b>세 바퀴</b>를 돈 뒤부터, 남의 땅에서 통행료를 낸 뒤'], ['값', '땅과 집 값의 <b>1.5배</b>를 주인에게 줘요'], ['안 되는 땅', '<b>대궐</b>이 있는 땅, 명소·탈것'], ['그다음', '집도 같이 내 것이 되고, 바로 더 지을 수 있어요']]],
-  ['나라 빚', [['빌리기', '돈이 모자라면 땅 팔기 전에 <b>빚</b>을 낼 수 있어요'], ['이자', '빌린 돈의 <b>1.2배</b>를 갚아요 (빚은 200만까지)'], ['갚기', '출발을 지날 때 녹봉 <b>절반</b>씩 자동으로, 차례 시작에 한 번에 갚기도 돼요'], ['재산', '끝날 때 재산에서 빚을 빼요']]],
+  ['나라 빚', [['빌리기', '돈이 모자라면 땅 팔기 전에 <b>빚</b>을 낼 수 있어요'], ['이자', '빌린 돈의 <b>1.2배</b>를 갚아요 (빚은 200만까지)'], ['갚기', '출발을 지날 때 녹봉 <b>절반</b>씩 자동으로 · 「빚 갚기」 버튼으로 언제든 원하는 만큼'], ['독촉', '빚이 있으면 받은 통행료의 <b>절반</b>이 바로 빚으로 나가요'], ['연체 이자', '출발을 지난 뒤에도 빚이 남으면 <b>10%</b>가 더 붙어요'], ['제한', '빚이 있으면 땅 인수를 못 해요'], ['재산', '끝날 때 재산에서 빚을 빼요']]],
   ['계절과 축제', [['계절', '한 바퀴마다 봄 → 여름 → 가을 → 겨울'], ['축제', '그 고장 축제 계절엔 통행료 <b>×1.5</b>'], ['철 지남', '반대 계절엔 통행료 <b>×0.75</b>'], ['보기', '칸에 「축제 ×1.5」, 「철 지남 ×0.75」 딱지가 붙어요']]],
   ['특별한 칸', [['복주머니', '쪽지 한 장! 지리 문제와 <b>특별 카드</b>도 나와요'], ['유배지', '<b>세 번 쉬기</b> · 같은 눈이나 탈출 부적이면 바로 나와요'], ['조세·곳간', '세금·벌금은 곳간에 모이고, 곳간 칸에 서면 다 가져가요'], ['나루터', `다음 차례에 원하는 칸으로 · 뱃삯 ${FERRY_FARE}만은 거북선 주인에게`]]],
   ['돈이 모자라면', [['팔기', '땅(+집)을 골라 나라에 <b>반값</b>으로 팔아요'], ['파산', '다 팔아도 모자라면 판에서 나가요'], ['끝', '한 명만 남거나 정한 바퀴를 다 돌면 끝'], ['우승', '재산(돈+땅+집)이 가장 많은 사람']]],
@@ -1924,6 +1960,7 @@ function askAll(n) {
 async function onCtl(r) {
   if (!ON || !G) return;
   if (r.kind === 'quit') { if (isActive()) doQuit(G.players[r.pid]); return; }
+  if (r.kind === 'repay') { if (isActive()) { repayDebt(G.players[r.pid], r.amt); syncNow(); } return; }
   if (r.kind === 'chat') { const q = G.players[r.pid]; if (!q) return; { const m = `💬 <b style="color:${PCOL[q.id]}">${esc(q.name)}</b>: ${esc(r.txt)}`; G.log.push(m); if (G.log.length > 40) G.log.shift(); $('#log').innerHTML = G.log.slice(-3).map(x => `<div>${x}</div>`).join(''); } showReact({ pid: r.pid, txt: r.txt, chat: true }); return; }
   if (r.kind === 'endq') {
     ON.vote = { id: r.id, n: r.n, yes: new Set([G.players[r.pid].uid]), no: false };
