@@ -68,8 +68,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:n
   background:radial-gradient(ellipse at 50% 50%,#575046 0%,#38342d 62%,#27241f 100%)}
 /* ---------- board ---------- */
 #stage{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;perspective:800px}
-#board{position:relative;transform-style:preserve-3d;transform:rotateZ(var(--rz));transition:--rz 1.1s var(--inout)}
-#board *{transform-style:preserve-3d}
+#board{position:relative;transform:rotateZ(var(--rz));transition:--rz 1.1s var(--inout)}
 #board .slab{position:absolute;inset:-1.6%;border-radius:8px;background:#5e7a45;
   box-shadow:0 0 0 2px #4f683a, 0 0 0 calc(var(--u)*.18) #6b4f35, 0 0 0 calc(var(--u)*.22) #3f2e1f, 0 20px 50px rgba(0,0,0,.5)}
 #board .yard{position:absolute;border-radius:6px;overflow:hidden;background:
@@ -267,8 +266,12 @@ span.chip{background:rgba(239,230,210,.16);color:#f4ecd9;box-shadow:none;font-we
 .sw.on{background:#3f7d55}.sw.on::after{left:21px}
 .code{font-size:40px;letter-spacing:.3em;font-weight:700;text-align:center;padding:6px 0;border-radius:10px;background:var(--paper2)}
 .watch{font-size:12px;color:var(--ink2);margin:-4px 0 6px;text-align:center}
-#reacts{position:absolute;z-index:45;display:none;flex-wrap:wrap;gap:6px;width:220px;padding:10px;border-radius:12px;background:var(--paper);box-shadow:0 8px 24px rgba(0,0,0,.4)}
-#reacts button{min-width:44px;height:44px;padding:0 8px;border-radius:10px;background:var(--paper2);font-size:18px}
+#reacts{position:absolute;z-index:45;display:none;flex-wrap:wrap;gap:5px;width:300px;max-width:70vw;padding:10px;border-radius:12px;background:var(--paper);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#reacts .chatrow{display:flex;gap:6px;width:100%;margin-bottom:4px}
+#reacts .chatrow input{flex:1;width:0;height:40px;border-radius:10px;border:2px solid var(--line,#c9b89a);padding:0 8px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
+#reacts .chatrow button{min-width:0;padding:0 10px;font-size:14px;background:#3f7d55;color:#fff}
+.bubble.chat{font-size:14px;font-weight:400;white-space:normal;max-width:220px;text-align:center;animation-duration:4.5s}
+#reacts button{min-width:40px;height:38px;padding:0 7px;border-radius:10px;background:var(--paper2);font-size:16px}
 .bubble{position:absolute;z-index:46;transform:translate(-50%,-50%);padding:6px 12px;border-radius:14px;background:#fff;color:var(--ink);font-size:20px;font-weight:700;white-space:nowrap;
   box-shadow:0 4px 12px rgba(0,0,0,.35);pointer-events:none;animation:bub 2.6s var(--ease) forwards}
 @keyframes bub{0%{opacity:0;scale:.5}12%{opacity:1;scale:1.1}20%{scale:1}80%{opacity:1;translate:0 -18px}100%{opacity:0;translate:0 -30px}}
@@ -285,8 +288,8 @@ span.chip{background:rgba(239,230,210,.16);color:#f4ecd9;box-shadow:none;font-we
 .bok-card .spl{display:inline-block;font-size:11px;color:#fff;background:#8a5a8c;border-radius:999px;padding:2px 10px;margin-bottom:4px}
 .bok-card.sp h2{color:#5e3a60}
 .mtag{position:absolute;right:2px;top:2px;font-size:calc(var(--fs)*.6);padding:1px 3px;border-radius:3px;color:#fff;pointer-events:none;z-index:3}
-.mtag[data-k=up]{background:#c9952f}.mtag[data-k=down]{background:#6b5f73}
-.badge.pay{background:#c9952f}.badge.imm{background:#8a5a8c}
+.mtag[data-k=up]{background:#c9952f;font-weight:700}.mtag[data-k=down]{background:#6b5f73}
+.badge.pay{background:#c9952f}.badge.sell2{background:#2f527c}.badge.imm{background:#8a5a8c}
 .sell{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px dashed var(--line);font-size:14px;cursor:pointer}
 .sell input{width:20px;height:20px;accent-color:var(--red)}
 .sell .v{margin-left:auto;color:var(--ink2)}
@@ -343,7 +346,7 @@ span.chip{background:rgba(239,230,210,.16);color:#f4ecd9;box-shadow:none;font-we
     <div id="bigTxt"></div>
   </div>
   <div id="seats"></div>
-  <div id="chips"><button class="chip" id="menuBtn">메뉴</button><button class="chip" id="reactBtn" style="display:none">반응</button><span class="chip" id="roundTxt"></span></div>
+  <div id="chips"><button class="chip" id="menuBtn">메뉴</button><button class="chip" id="reactBtn" style="display:none">반응·채팅</button><span class="chip" id="roundTxt"></span></div>
   <div id="reacts"></div>
 
   <div id="modal"><div id="mrot"><div class="card" id="mcard"></div></div></div>
@@ -474,6 +477,27 @@ const GEO = {
   유배지: ['섬 지역', '조선 시대에는 육지와 먼 섬으로 귀양을 보냈어요. 제주도·흑산도 같은 곳이에요.'],
 };
 // 복주머니 지리 문제
+// 어려운 문제 (고등학교 한국지리 수준) — 맞히면 35만, 틀리면 10만을 곳간에 내요
+const QUIZ_HARD = [
+  ['우리나라 영토의 가장 동쪽 끝은?', ['울릉도', '독도', '호미곶', '백령도'], 1],
+  ['우리나라 영토의 가장 남쪽 끝은?', ['마라도', '가거도', '제주도', '이어도'], 0],
+  ['서해안·남해안 대부분에서 영해를 정할 때 쓰는 기준선은?', ['통상 기선', '직선 기선', '군사 분계선', '해안 경계선'], 1],
+  ['영해는 대부분 기선에서 몇 해리까지일까요?', ['3해리', '12해리', '24해리', '200해리'], 1],
+  ['배타적 경제 수역(EEZ)은 기선에서 최대 몇 해리까지?', ['12해리', '24해리', '100해리', '200해리'], 3],
+  ['우리나라가 쓰는 표준시의 기준 경선은?', ['동경 120°', '동경 127.5°', '동경 135°', '동경 140°'], 2],
+  ['한라산 백록담처럼 화산 분화구에 물이 고인 호수는?', ['칼데라호', '화구호', '석호', '우각호'], 1],
+  ['구불구불한 강의 굽이가 잘려 남은 쇠뿔 모양 호수는?', ['우각호', '석호', '화구호', '인공호'], 0],
+  ['동강처럼 산지를 깊게 파고 구불구불 흐르는 하천은?', ['자유 곡류 하천', '감입 곡류 하천', '감조 하천', '건천'], 1],
+  ['파도에 깎인 평평한 땅이 솟아올라 계단처럼 된 해안 지형은?', ['해안 단구', '사빈', '갯벌', '사주'], 0],
+  ['강물에 실려 온 흙이 강 하구에 쌓여 생긴 땅(낙동강 하구 등)은?', ['선상지', '삼각주', '해식애', '사구'], 1],
+  ['석회암 지대에서 땅이 녹아 움푹 꺼진 웅덩이는?', ['돌리네', '오름', '칼데라', '해식동굴'], 0],
+  ['늦봄~초여름, 태백산맥을 넘어 영서 지방에 부는 덥고 메마른 바람은?', ['높새바람', '하늬바람', '샛바람', '마파람'], 0],
+  ['장마 전선을 만드는 두 기단은?', ['시베리아·북태평양', '오호츠크해·북태평양', '양쯔강·적도', '시베리아·오호츠크해'], 1],
+  ['대관령처럼 높고 평평한 산지에서 서늘한 여름 날씨를 살려 하는 농사는?', ['고랭지 농업', '근교 농업', '이모작', '간척 농업'], 0],
+  ['울릉도 전통 가옥에서 눈을 막으려고 집 둘레에 친 벽은?', ['정주간', '우데기', '고팡', '툇마루'], 1],
+  ['우리나라 농산물 지리적 표시 제1호는?', ['이천 쌀', '보성 녹차', '청송 사과', '성주 참외'], 1],
+  ['조차(밀물·썰물 차이)가 커서 갯벌이 가장 넓게 발달한 바다는?', ['동해', '황해(서해)', '남해', '대한 해협'], 1],
+];
 const QUIZ = [
   ['바닷물이 모래 둑에 막혀 생긴 호수는?', ['석호', '우각호', '저수지'], 0],
   ['석회암이 빗물에 녹아 생긴 지형은?', ['화산 지형', '카르스트 지형', '빙하 지형'], 1],
@@ -539,6 +563,10 @@ const DECK = [
   { n: '단오 그네뛰기', hol: 1, d: '단오 그네뛰기에서 장원을 했어요. 상금 15만을 받아요.', f: async p => give(p, 15) },
   { n: '추석 귀성길', hol: 1, d: '송편 먹으러 고향(출발)으로 가요. 녹봉에 송편값 10만을 더 받아요.', f: async p => { await moveSteps(p, (NC - p.pos) % NC || NC, true); give(p, 10); } },
   { n: '동지 팥죽', hol: 1, d: '팥죽을 쑤어 이웃과 나눠요. 모두에게 3만씩 주고, 액막이로 통행료 면제 부적을 받아요.', f: async p => { await everyone(p, -3); if (!p.out) p.free++; } },
+  { n: '관아의 철거 명령', sp: 1, d: '남의 땅 하나를 골라 가장 큰 집 한 채를 허물어요.', f: async p => cardDemolish(p) },
+  { n: '집 맞바꾸기', sp: 1, d: '내 땅 하나와 남의 땅 하나를 골라 가장 큰 집 한 채씩을 서로 바꿔요. 안 바꿔도 돼요.', f: async p => cardHouseSwap(p) },
+  { n: '부르는 게 값', sp: 1, d: '땅 하나를 나라에 집값까지 쳐서 두 배로 팔 수 있는 찬스권이에요. 내 차례에 주사위 굴리기 전에 써요.', f: async p => { p.sell2 = (p.sell2 || 0) + 1; } },
+  { n: '토지 몰수', sp: 1, d: '남의 땅 하나를 골라 나라에 반값으로 팔게 해요. 그 땅은 다시 빈 땅이 돼요.', f: async p => cardForceSale(p) },
   { n: '둔갑술', sp: 1, d: '한 사람을 골라 서로 자리를 바꿔요. 칸 효과는 없어요.', f: async p => cardSwap(p) },
   { n: '임금님의 상', sp: 1, d: '다음 녹봉을 두 배로 받아요. 이름 위에 표시돼요.', f: async p => { p.pay2 = (p.pay2 || 0) + 1; } },
   { n: '팔도 명승 유람', sp: 1, d: '명소(설악산·한라산·경복궁) 중 한 곳을 골라 가요.', f: async p => cardTour(p) },
@@ -583,7 +611,20 @@ function tollOf(i) {
   const base = c.t !== 'city' ? c.toll : landToll(c.p) + BLD.reduce((t, b, k) => t + s.b[k] * bToll(c.p, b), 0);
   return Math.max(1, Math.round(base * mulOf(i)));
 }
-function mulOf(i) { const m = G.mul && G.mul[i]; return m ? m.k : 1; }
+function mulOf(i) { const m = G.mul && G.mul[i]; return (m ? m.k : 1) * festMul(i); }
+// 지역 축제: 그 계절엔 통행료 두 배, 정반대 계절(철 지남)엔 반값
+const FEST = {
+  1: [3, '도루묵 축제'], 3: [1, '강릉 단오제'], 4: [0, '맹방 유채꽃 축제'], 5: [2, '설악 단풍'], 6: [1, '닭갈비·막국수 축제'], 8: [0, '한지 문화제'], 9: [2, '사과 축제'],
+  11: [2, '직지 문화 축제'], 13: [2, '백제 문화제'], 14: [1, '서동 연꽃 축제'], 16: [0, '전주 국제 영화제'], 18: [2, '김치 축제'], 19: [2, '항구 축제'],
+  21: [0, '영취산 진달래 축제'], 23: [2, '순천만 갈대 축제'], 24: [1, '한산대첩 축제'], 25: [3, '한라산 눈꽃'], 26: [1, '치맥 페스티벌'], 27: [2, '국제 탈춤 페스티벌'],
+  29: [0, '벚꽃 축제'], 31: [3, '호미곶 해맞이'], 33: [1, '고래 축제'], 34: [1, '바다 축제'], 36: [2, '소래포구 축제'], 37: [2, '화성 문화제'], 39: [0, '궁중 문화 축전'],
+};
+function festMul(i) { const f = FEST[i]; if (!f || !G || !G.players) return 1; const k = seasonOf(); return k === f[0] ? 2 : k === (f[0] + 2) % 4 ? .5 : 1; }
+function festLine(i) {
+  const f = FEST[i]; if (!f) return '';
+  const now = festMul(i), sn = SEASONS[f[0]].n, off = SEASONS[(f[0] + 2) % 4].n;
+  return `<div class="fact" style="background:#efe0b8"><b>${sn} 축제 · ${f[1]}</b>${sn}엔 통행료 두 배, ${off}엔 반값이에요.${now === 2 ? ' <b style="display:inline;color:#a8433a">지금 축제 중!</b>' : now === .5 ? ' 지금은 철이 지나 반값이에요.' : ''}</div>`;
+}
 function cellValue(i) { const c = CELLS[i], s = G.cells[i]; return c.p + (c.t === 'city' ? BLD.reduce((t, b, k) => t + s.b[k] * bCost(c.p, b), 0) : 0); }
 function assets(p) { return p.money + G.cells.reduce((t, s, i) => t + (s.owner === p.id ? cellValue(i) : 0), 0); }
 function houseTax(p, rate) { return G.cells.reduce((t, s) => t + (s.owner === p.id ? s.b[0] * rate[0] + s.b[1] * rate[1] + s.b[2] * rate[2] : 0), 0); }
@@ -697,9 +738,13 @@ function renderCell(i, fresh) {
   else { el.style.removeProperty('--oc'); el.style.background = ''; }
   const pr = el.querySelector('.pr'); const c = CELLS[i];
   if (pr && c.p) pr.textContent = `${s.owner >= 0 ? tollOf(i) : c.p}만`;
-  let mt = el.querySelector('.mtag'); const mk = mulOf(i);
-  if (mk !== 1) { if (!mt) { mt = document.createElement('div'); mt.className = 'mtag'; el.appendChild(mt); } mt.textContent = mk > 1 ? '장날 ×2' : '소문 ½'; mt.dataset.k = mk > 1 ? 'up' : 'down'; }
-  else if (mt) mt.remove();
+  let mt = el.querySelector('.mtag'); const mk = mulOf(i), fm = festMul(i), dm = mk / fm;
+  if (mk !== 1) {
+    if (!mt) { mt = document.createElement('div'); mt.className = 'mtag'; el.appendChild(mt); }
+    const parts = []; if (fm !== 1) parts.push(fm > 1 ? '축제' : '철 지남'); if (dm !== 1) parts.push(dm > 1 ? '장날' : '소문');
+    mt.textContent = parts.join('·') + ' ' + (mk >= 1 ? '×' + mk : mk === .5 ? '½' : '¼');
+    mt.dataset.k = mk > 1 ? 'up' : 'down';
+  } else if (mt) mt.remove();
   // owner tag on the outer corner
   let tag = el.querySelector('.otag');
   if (s.owner >= 0) {
@@ -734,7 +779,7 @@ function placeTokens() {
     t.style.display = p.out ? 'none' : '';
     if (p.out || t.dataset.anim) continue;
     const g = groups[p.pos], [x, y] = spotOf(p.pos, g.indexOf(p), g.length);
-    t.style.transform = `translate3d(${x}px,${y}px,0)`;
+    t.style.transform = `translate(${x}px,${y}px)`;
     t.classList.toggle('cur', !G.over && p === cur() && !UI.busy);
   }
 }
@@ -747,6 +792,7 @@ function renderPlayers() {
     if (p.exile) bd.push(['ex', `유배 ${p.exile}번 남음`]);
     if (p.ferry) bd.push(['fe', '나룻배 탈 차례']);
     if (p.pay2) bd.push(['pay', '녹봉 두 배']);
+    if (p.sell2) bd.push(['sell2', '두 배 매각권']);
     if (p.immune) bd.push(['imm', '파산 면제권']);
     if (ON && ON.online && ON.online[p.id] === false && !p.out) bd.push(['ex', '연결 끊김']);
     const [x, y, r] = seatPos(p);
@@ -756,7 +802,7 @@ function renderPlayers() {
       <div class="r2"><span>땅 ${lands}</span><span>집 ${hs}</span><span>${p.laps}바퀴</span></div>
       ${bd.length && !p.out ? `<div class="badges">${bd.map(b => `<span class="badge ${b[0]}">${b[1]}</span>`).join('')}</div>` : ''}</div>`;
   }).join('');
-  $('#roundTxt').textContent = `${SEASONS[seasonOf()].n} · ` + (G.laps ? `${Math.min(...alive().map(q => q.laps)) + 1} / ${G.laps}바퀴` : `${Math.min(...alive().map(q => q.laps)) + 1}바퀴째`);
+  $('#roundTxt').textContent = `${SEASONS[seasonOf()].n} · ` + (G.laps ? `${Math.min(...alive().map(q => q.laps)) + 1} / ${G.laps}바퀴` : `${Math.min(...alive().map(q => q.laps)) + 1}바퀴째`) + (G.endAt ? ` · 끝까지 ${Math.max(0, G.endAt - (G.tc || 0))}차례` : '');
   $('#store').textContent = `곳간 ${fmt(G.store)}`;
 }
 function renderAll() { CELLS.forEach((_, i) => renderCell(i)); renderPlayers(); placeTokens(); renderMap(); setSeason(); }
@@ -825,7 +871,7 @@ function setSeason() {
   const S2 = SEASONS[k];
   y.style.setProperty('--yd', S2.yd);
   if (FX.k !== k) {
-    if (FX.k >= 0 && G.season !== k) { bigText(`${S2.n}이 왔어요`); }
+    if (FX.k >= 0 && G.season !== k) { const n = Object.values(FEST).filter(f => f[0] === k).length; bigText(`${S2.n}이 왔어요 · 축제 ${n}곳`); log(`${S2.n}이 왔어요. 축제가 열린 ${n}곳은 통행료 두 배, 철 지난 곳은 반값이에요.`); }
     G.season = k; FX.k = k; FX.parts = [];
   }
   if (!FX.raf) FX.raf = requestAnimationFrame(seasonTick);
@@ -877,8 +923,8 @@ async function hop(p, from, to, ms) {
   const [x0, y0] = t._xy || spotOf(from), [x1, y1] = spotOf(to, g.length, g.length + 1);
   const H = U * 1.6, bb = t.querySelector('.bb'), sh = t.querySelector('.sh');
   await anim(ms, k => {
-    const e = easeOut(k), x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e, z = Math.sin(Math.PI * k) * H;
-    t.style.transform = `translate3d(${x}px,${y}px,${z}px)`;
+    const e = easeOut(k), x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e, z = Math.sin(Math.PI * k);
+    t.style.transform = `translate(${x}px,${y}px) scale(${1 + z * .32})`;
     sh.style.opacity = 1 - Math.sin(Math.PI * k) * .6;
   });
   t._xy = [x1, y1];
@@ -1022,7 +1068,10 @@ async function startTurn() {
     if (p.ai) { await sleep(700); p.charm ? useCharm() : exileRoll(); }
     return;
   }
-  setActs([{ t: '주사위 굴리기', f: () => doRoll() }], `${nameTag(p)}의 차례`);
+  const acts = [{ t: '주사위 굴리기', f: () => doRoll() }];
+  if (p.sell2 && owns(p).length) acts.push({ t: '두 배 매각권 쓰기', cls: 'blue', f: () => useSell2(p) });
+  setActs(acts, `${nameTag(p)}의 차례`);
+  if (p.ai && p.sell2 && owns(p).length && p.money < 80) { await sleep(650); return useSell2(p); }
   if (p.ai) { await sleep(650); doRoll(); }
 }
 function clearPick() {
@@ -1103,14 +1152,14 @@ async function doRoll() {
   endTurn(dbl && !p.exile && !p.out);
 }
 // ask the player to tap a cell; ok(i) says which cells may be picked, tag(i) labels them
-function pickCell(p, prompt, ok, tag) {
+function pickCell(p, prompt, ok, tag, cancel) {
   return new Promise(res => {
     const cand = CELLS.map((_, i) => i).filter(ok);
     if (!cand.length) return res(-1);
     UI.pickFn = i => { if (!cand.includes(i)) return; clearPick(); UI.pickFn = null; res(i); };
     UI.pick = true;
     cand.forEach(i => { const el = $('#c' + i); el.dataset.fk = 'buy'; const t = document.createElement('div'); t.className = 'fk'; t.textContent = tag ? tag(i) : '고르기'; el.appendChild(t); });
-    setActs([], `${nameTag(p)}의 차례<br><span style="font-size:.8em">${prompt}</span>`);
+    setActs(cancel ? [{ t: cancel, cls: 'sub', always: true, f: () => { clearPick(); UI.pickFn = null; res(-1); } }] : [], `${nameTag(p)}의 차례<br><span style="font-size:.8em">${prompt}</span>`);
     UI.busyKeep = UI.busy; UI.busy = false;
   }).then(i => { UI.busy = true; return i; });
 }
@@ -1164,7 +1213,7 @@ async function exileAnim(p) {
   const t = $('#t' + p.id), [x, y] = spotOf(10);
   t.dataset.anim = 1; const [x0, y0] = t._xy || spotOf(p.pos);
   sfx('bad');
-  await anim(700, k => { const e = easeOut(k); t.style.transform = `translate3d(${x0 + (x - x0) * e}px,${y0 + (y - y0) * e}px,${Math.sin(Math.PI * k) * U * 3}px)`; });
+  await anim(700, k => { const e = easeOut(k); t.style.transform = `translate(${x0 + (x - x0) * e}px,${y0 + (y - y0) * e}px) scale(${1 + Math.sin(Math.PI * k) * .7})`; });
   t._xy = [x, y]; delete t.dataset.anim;
 }
 
@@ -1214,6 +1263,7 @@ function tollTable(i) {
     ${s.owner >= 0 ? `<tr class="now"><td>지금 통행료</td><td>${tollOf(i)}만</td></tr>` : ''}</table>`;
 }
 function modal(html, top, cls, local) {
+  { const c0 = $('#mcard'), old = c0._res; if (UI.menu && old && $('#modal').classList.contains('on') && !UI.mirror) { c0._res = null; old('x'); } }
   if (!local) emit({ t: 'modal', html, top, cls });
   UI.mirror = false;
   return new Promise(res => {
@@ -1235,6 +1285,7 @@ async function showCellInfo(i) {
   if (c.p) body += `<p>${owner ? `주인: <b style="color:${PCOL[owner.id]}">${esc(owner.name)}</b>` : '아직 주인이 없어요.'}</p>` + tollTable(i);
   if (c.t === 'bok') body += `<p>좋은 일, 나쁜 일이 적힌 쪽지를 한 장 뽑아요.</p>`;
   if (c.f) body += `<div class="fact"><b>알고 가기</b>${c.f}</div>`;
+  body += festLine(i);
   body += geoBox(i);
   body += `<div class="row"><button class="btn sub" data-v="ok">닫기</button></div>`;
   await modal(body, topCol(i), '', true);
@@ -1272,7 +1323,7 @@ async function offerBuy(p, i) {
     <p>주인 없는 땅이에요. ${note}</p>${pk.html}<div class="tot"><span>내는 돈</span><span id="tot"></span></div>
     <div class="tot toll"><span>남이 서면 받는 통행료</span><span id="tollAfter"></span></div>
     <p class="muted">가진 돈 ${fmt(p.money)}</p>
-    ${geoBox(i)}
+    ${festLine(i)}${geoBox(i)}
     <div class="row"><button class="btn" data-v="buy">사기</button><button class="btn sub" data-v="no">지나가기</button></div>`, topCol(i));
   const w = wirePicker(i, true, p, pk.opts);
   if (p.ai) aiBuy(p, i, true, pk.opts, w);
@@ -1425,6 +1476,72 @@ function choosePlayer(p, title, txt, aiPick) {
   return pr.then(v => G.players[+v]);
 }
 // ---- special cards ----
+const topB = i => { const b = G.cells[i].b; return b[2] ? 2 : b[1] ? 1 : b[0] ? 0 : -1; };
+const hasB = i => CELLS[i].t === 'city' && G.cells[i].b.some(x => x);
+const othersLand = p => i => { const o = G.cells[i].owner; return o >= 0 && o !== p.id && !G.players[o].out; };
+async function cardDemolish(p) {
+  const ok = i => othersLand(p)(i) && hasB(i);
+  if (!CELLS.some((_, i) => ok(i))) { await info('관아의 철거 명령', '허물 집이 없어서 그냥 지나가요.', '#8a5a8c', p); return; }
+  let i;
+  if (p.ai) i = CELLS.map((_, k) => k).filter(ok).sort((a, b) => tollOf(b) - tollOf(a))[0];
+  else i = await pickCell(p, '집을 허물 남의 땅을 눌러요', ok, k => BLD[topB(k)].n);
+  const k = topB(i), o = G.players[G.cells[i].owner];
+  G.cells[i].b[k]--; renderCell(i, true); renderPlayers(); sfx('bad');
+  const el = $('#c' + i); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  log(`${esc(p.name)}: 철거 명령으로 ${esc(o.name)}의 ${CELLS[i].n} ${BLD[k].n}을 허물었어요.`);
+}
+function swapOk(m, t) {
+  const k1 = topB(m), k2 = topB(t); if (k1 < 0 || k2 < 0) return false;
+  const a = G.cells[m].b.slice(), b = G.cells[t].b.slice(); a[k1]--; b[k2]--; a[k2]++; b[k1]++;
+  return a[k2] <= BLD[k2].max && b[k1] <= BLD[k1].max;
+}
+async function cardHouseSwap(p) {
+  const mineOk = m => G.cells[m].owner === p.id && hasB(m) && CELLS.some((_, t) => othersLand(p)(t) && hasB(t) && swapOk(m, t));
+  if (!CELLS.some((_, i) => mineOk(i))) { await info('집 맞바꾸기', '바꿀 집이 없어서 그냥 지나가요.', '#8a5a8c', p); return; }
+  let m, t;
+  if (p.ai) {
+    let best = null;
+    CELLS.forEach((_, a) => { if (!mineOk(a)) return; CELLS.forEach((_, b) => { if (!(othersLand(p)(b) && hasB(b) && swapOk(a, b))) return; const g = topB(b) - topB(a); if (!best || g > best.g) best = { a, b, g }; }); });
+    if (!best || best.g <= 0) { log(`${esc(p.name)}: 집을 바꾸지 않았어요.`); return; }
+    m = best.a; t = best.b;
+  } else {
+    m = await pickCell(p, '내어 줄 <b>내 땅</b>을 눌러요', mineOk, k => BLD[topB(k)].n + ' 주기', '안 바꾸기');
+    if (m < 0) { log(`${esc(p.name)}: 집을 바꾸지 않았어요.`); return; }
+    t = await pickCell(p, `${CELLS[m].n}의 ${BLD[topB(m)].n}과 바꿀 <b>남의 땅</b>을 눌러요`, k => othersLand(p)(k) && hasB(k) && swapOk(m, k), k => BLD[topB(k)].n + ' 받기', '안 바꾸기');
+    if (t < 0) { log(`${esc(p.name)}: 집을 바꾸지 않았어요.`); return; }
+  }
+  const k1 = topB(m), k2 = topB(t), o = G.players[G.cells[t].owner];
+  G.cells[m].b[k1]--; G.cells[t].b[k2]--; G.cells[m].b[k2]++; G.cells[t].b[k1]++;
+  renderCell(m, true); renderCell(t, true); renderPlayers(); sfx('build');
+  [m, t].forEach(i => { const el = $('#c' + i); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); });
+  log(`${esc(p.name)}: ${CELLS[m].n} ${BLD[k1].n} ↔ ${esc(o.name)}의 ${CELLS[t].n} ${BLD[k2].n}`);
+}
+async function useSell2(p) {
+  if (!p.sell2 || !owns(p).length) return;
+  let i;
+  if (p.ai) i = owns(p).sort((a, b) => cellValue(b) - cellValue(a))[0];
+  else i = await pickCell(p, '두 배로 팔 <b>내 땅</b>을 눌러요', k => G.cells[k].owner === p.id, k => `${cellValue(k) * 2}만`, '나중에 쓰기');
+  if (i < 0) return startTurn();
+  if (!p.ai) {
+    const v = await modal(`${picOf(i)}<h2>${CELLS[i].n}<small>부르는 게 값</small></h2><p>땅과 집을 모두 나라에 <b>${fmt(cellValue(i) * 2)}</b>에 팔아요. (원래 값 ${fmt(cellValue(i))}의 두 배)</p>
+      <div class="row"><button class="btn" data-v="y">팔기</button><button class="btn sub" data-v="n">그만두기</button></div>`, '#2f527c');
+    if (v !== 'y') return startTurn();
+  }
+  const got = cellValue(i) * 2; p.sell2--;
+  G.cells[i] = { owner: -1, b: [0, 0, 0] }; renderCell(i, true); give(p, got);
+  log(`${esc(p.name)}: 부르는 게 값으로 ${eul(CELLS[i].n)} ${fmt(got)}에 팔았어요.`);
+  save(); startTurn();
+}
+async function cardForceSale(p) {
+  const ok = othersLand(p);
+  if (!CELLS.some((_, i) => ok(i))) { await info('토지 몰수', '몰수할 남의 땅이 없어서 그냥 지나가요.', '#8a5a8c', p); return; }
+  let i;
+  if (p.ai) i = CELLS.map((_, k) => k).filter(ok).sort((a, b) => tollOf(b) - tollOf(a))[0];
+  else i = await pickCell(p, '나라에 팔게 할 <b>남의 땅</b>을 눌러요', ok, k => `-${tollOf(k)}만`);
+  const o = G.players[G.cells[i].owner], v = Math.floor(cellValue(i) / 2);
+  G.cells[i] = { owner: -1, b: [0, 0, 0] }; renderCell(i, true); setMoney(o, v); sfx('pay');
+  log(`${esc(p.name)}: 토지 몰수로 ${esc(o.name)}의 ${eul(CELLS[i].n)} 나라에 반값(${fmt(v)})에 팔게 했어요.`);
+}
 async function cardSwap(p) {
   if (!alive().some(q => q !== p && !q.exile)) { await info('둔갑술', '자리를 바꿀 사람이 없어요.', '#8a5a8c', p); return; }
   const q = await choosePlayer(p, '둔갑술', '자리를 바꿀 사람을 골라요. 서로 자리만 바뀌고 칸 효과는 없어요.',
@@ -1484,22 +1601,28 @@ async function cardPush(p) {
   }
 }
 async function quiz(p) {
-  const [q, opts, ans] = QUIZ[Math.floor(Math.random() * QUIZ.length)];
-  const pr = modal(`<div class="quiz"><h2>한국지리 문제</h2><p style="font-size:16px">${q}</p>
+  const lv = await (() => { const pr = modal(`<h2>한국지리 문제</h2><p>어떤 문제를 풀까요?</p>
+    <div class="row" style="flex-direction:column"><button class="btn" data-v="e" style="background:#3f7d55">쉬운 문제 <span style="font-weight:400;font-size:.8em">· 맞히면 15만</span></button>
+    <button class="btn" data-v="h" style="background:#a8433a">어려운 문제 <span style="font-weight:400;font-size:.8em">· 맞히면 35만, 틀리면 10만 내기</span></button></div>`, '#3f7d55');
+    if (p.ai) aiPress(Math.random() < .4 ? 'h' : 'e'); return pr; })();
+  const hard = lv === 'h', prize = hard ? 35 : 15, POOL = hard ? QUIZ_HARD : QUIZ;
+  const [q, opts, ans] = POOL[Math.floor(Math.random() * POOL.length)];
+  const pr = modal(`<div class="quiz"><h2>${hard ? '어려운 ' : ''}한국지리 문제</h2><p style="font-size:16px">${q}</p>
     ${opts.map((o, k) => `<button class="qo" data-q="${k}">${o}</button>`).join('')}<p class="muted" id="qres" style="min-height:1.4em"></p>
     <div class="row"><button class="btn" data-v="ok" style="visibility:hidden" id="qok">확인</button></div></div>`, '#3f7d55');
   let picked = -1;
   const pick = k => {
     if (picked >= 0) return; picked = k;
     document.querySelectorAll('#mcard .qo').forEach((b, j) => { if (j === ans) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
-    $('#qres').textContent = k === ans ? '맞았어요! 상금 15만' : `아쉬워요. 답은 「${opts[ans]}」예요.`;
+    $('#qres').textContent = k === ans ? `맞았어요! 상금 ${prize}만` : `아쉬워요. 답은 「${opts[ans]}」예요.${hard ? ' 10만을 내요.' : ''}`;
     sfx(k === ans ? 'coin' : 'bad'); $('#qok').style.visibility = 'visible';
     if (p.ai) aiPress('ok');
   };
   document.querySelectorAll('#mcard .qo').forEach(b => b.onclick = () => pick(+b.dataset.q));
-  if (p.ai) setTimeout(() => pick(Math.random() < .65 ? ans : (ans + 1) % opts.length), 1200 * SPEED);
+  if (p.ai) setTimeout(() => pick(Math.random() < (hard ? .45 : .65) ? ans : (ans + 1) % opts.length), 1200 * SPEED);
   await pr;
-  if (picked === ans) { give(p, 15); log(`${esc(p.name)}: 지리 문제를 맞혀 15만을 받았어요.`); }
+  if (picked === ans) { give(p, prize); log(`${esc(p.name)}: ${hard ? '어려운 ' : ''}지리 문제를 맞혀 ${prize}만을 받았어요.`); }
+  else if (hard) { log(`${esc(p.name)}: 어려운 지리 문제를 틀려 10만을 곳간에 내요.`); await toStore(p, 10); }
   else log(`${esc(p.name)}: 지리 문제를 틀렸어요.`);
 }
 async function drawCard(p) {
@@ -1538,6 +1661,7 @@ function endTurn(again) {
   if (G.mul) for (const i in G.mul) if (G.mul[i].until <= G.tc) { delete G.mul[i]; renderCell(+i); }
   if (alive().length <= 1) G.over = true;
   if (G.laps && alive().every(q => q.laps >= G.laps)) G.over = true;
+  if (G.endAt && G.tc >= G.endAt) G.over = true;
   if (!G.over && (!again || cur().out)) {
     G.dbl = 0;
     do { G.turn = (G.turn + 1) % G.players.length; } while (cur().out);
@@ -1566,6 +1690,7 @@ const RULE_PAGES = [
   ['기본', [['주사위', '두 개를 굴려 나온 만큼 가요'], ['같은 눈', '한 번 더! 세 번 연속이면 <b>귀양</b>'], ['출발', `지날 때마다 녹봉 <b>${SALARY}만</b>`], ['시작 돈', `<b>${START_MONEY}만</b>`]]],
   ['땅과 집', [['땅', '주인 없는 땅에 서면 살 수 있어요'], ['집', '출발을 <b>한 번 지난 뒤</b>부터 지어요'], ['종류', '초가집(2채까지) · 기와집 · 대궐'], ['더 짓기', '내 땅에 다시 서면 더 지어요']]],
   ['통행료', [['남의 땅', '서면 통행료를 내요'], ['계산', '땅 통행료 + 지은 집들 통행료를 <b>모두 더해요</b>'], ['명소·탈것', '집은 못 짓고 통행료가 정해져 있어요'], ['부적', '면제 부적은 <b>쓸지 말지 골라요</b>']]],
+  ['계절과 축제', [['계절', '한 바퀴마다 봄 → 여름 → 가을 → 겨울'], ['축제', '그 고장 축제 계절엔 통행료 <b>두 배</b>'], ['철 지남', '반대 계절엔 통행료 <b>반값</b>'], ['보기', '칸에 「축제 ×2」, 「철 지남 ½」 딱지가 붙어요']]],
   ['특별한 칸', [['복주머니', '쪽지 한 장! 지리 문제와 <b>특별 카드</b>도 나와요'], ['유배지', '<b>세 번 쉬기</b> · 같은 눈이나 탈출 부적이면 바로 나와요'], ['조세·곳간', '세금·벌금은 곳간에 모이고, 곳간 칸에 서면 다 가져가요'], ['나루터', `다음 차례에 원하는 칸으로 · 뱃삯 ${FERRY_FARE}만은 거북선 주인에게`]]],
   ['돈이 모자라면', [['팔기', '땅(+집)을 골라 나라에 <b>반값</b>으로 팔아요'], ['파산', '다 팔아도 모자라면 판에서 나가요'], ['끝', '한 명만 남거나 정한 바퀴를 다 돌면 끝'], ['우승', '재산(돈+땅+집)이 가장 많은 사람']]],
   ['알아 두면 좋은 것', [['칸 누르기', '그 고장 이야기와 <b>한국지리</b> 내용, 통행료를 볼 수 있어요'], ['자리', '자기 차례가 되면 판이 내 쪽으로 돌아와요'], ['부적 표시', '가진 부적은 내 이름 위에 떠 있어요']]],
@@ -1581,8 +1706,10 @@ async function showRules() {
     if (v === 'next') k++; else if (v === 'prev') k--; else return;
   }
 }
-$('#menuBtn').onclick = async () => {
-  if ($('#modal').classList.contains('on') || !G) return;
+$('#menuBtn').onclick = async () => { if (UI.menu) return; UI.menu = true; try { await menuMain(); } finally { UI.menu = false; } };
+async function menuMain() {
+  if (!G || ($('#modal').classList.contains('on') && !UI.mirror)) return;
+  if (UI.mirror) { $('#modal').classList.remove('on', 'mirror'); UI.mirror = false; }
   sfx('tap');
   let v;
   while (true) {
@@ -1593,6 +1720,8 @@ $('#menuBtn').onclick = async () => {
       <button class="mrow" data-v="rot"><span>차례마다 판 돌리기</span><span class="sw ${G.rot ? 'on' : ''}"></span></button>
       <button class="mrow" data-v="snd"><span>소리</span><span class="sw ${SND.on ? 'on' : ''}"></span></button>
       <button class="mrow" data-v="bgm"><span>가야금 배경음</span><span class="sw ${SND.bgm ? 'on' : ''}"></span></button>
+      <button class="mrow" data-v="end"><span>${G.endAt ? '끝내기 약속 풀기' : '이만 끝내기 (모두 합의)'}</span><span class="st">${G.endAt ? `${Math.max(0, G.endAt - (G.tc || 0))}차례 남음 ›` : '›'}</span></button>
+      <button class="mrow" data-v="quit"><span>포기하기 (파산)</span><span class="st">›</span></button>
       <button class="mrow" data-v="new"><span>처음 화면으로</span><span class="st">›</span></button>
     </div>
     <div class="row"><button class="btn" data-v="x">닫기</button></div>`, null, '', true);
@@ -1601,8 +1730,104 @@ $('#menuBtn').onclick = async () => {
   if (v === 'bgm') { SND.bgm = !SND.bgm; try { localStorage.setItem('paldo-bgm', SND.bgm ? '1' : '0'); } catch (e) {} continue; }
   if (v === 'snd') { SND.on = !SND.on; try { localStorage.setItem('paldo-snd', SND.on ? '1' : '0'); } catch (e) {} sfx('tap'); continue; }
   break; }
+  if (v === 'end') return menuEnd();
+  if (v === 'quit') return menuQuit();
   if (v === 'new') { const w = await modal(`<h2>처음 화면으로</h2><p>지금 판은 저장돼 있어서 '이어 하기'로 돌아올 수 있어요.</p><div class="row"><button class="btn" data-v="y">가기</button><button class="btn sub" data-v="n">취소</button></div>`, null, '', true); if (w === 'y') { leaveOnline(); showStart(); } }
-};
+}
+
+// ---- 합의 종료 & 포기 ----
+const humans = () => alive().filter(q => !q.ai);
+const idle = () => !UI.busy && G.phase === 'roll' && !UI.pick && !$('#modal').classList.contains('on');
+function setEndAt(n) {
+  // n = 사람마다 앞으로 몇 차례씩 더 할지 (0이면 약속 풀기)
+  G.endAt = n ? (G.tc || 0) + n * alive().length : 0;
+  log(n ? `모두 합의했어요. 한 사람당 ${n}차례씩 더 하고 끝내요.` : '끝내기 약속을 풀었어요.');
+  if (n) bigText(`${n}차례 뒤 끝!`);
+  save(); renderAll();
+}
+async function menuEnd() {
+  if (G.endAt) {
+    const w = await modal(`<h2>끝내기 약속 풀기</h2><p>정해 둔 끝을 없애고 계속 놀아요.</p><div class="row"><button class="btn" data-v="y">풀기</button><button class="btn sub" data-v="n">취소</button></div>`, null, '', true);
+    if (w !== 'y') return;
+    if (!ON) return setEndAt(0);
+    return askAll(0);
+  }
+  const n = await modal(`<h2>이만 끝내기</h2><p>한 사람당 몇 차례씩 더 하고 끝낼까요?<br><span class="muted">끝나면 재산이 가장 많은 사람이 이겨요.</span></p>
+    <div class="row"><button class="btn" data-v="1">1차례</button><button class="btn" data-v="3">3차례</button><button class="btn" data-v="5">5차례</button><button class="btn" data-v="10">10차례</button></div>
+    <div class="row"><button class="btn sub" data-v="x">취소</button></div>`, null, '', true);
+  if (!(+n > 0)) return;
+  if (ON) return askAll(+n);
+  const ok = await modal(`<h2>모두 합의했나요?</h2><p>한 사람당 <b>${n}차례</b>씩 더 하고 끝내요.<br>같이 하는 사람들에게 물어보고 눌러 주세요.</p>
+    <div class="row"><button class="btn" data-v="y">모두 좋대요</button><button class="btn sub" data-v="n">취소</button></div>`, null, '', true);
+  if (ok === 'y') setEndAt(+n);
+}
+async function menuQuit() {
+  let p;
+  if (ON) p = G.players[ON.pid];
+  else {
+    const hs = humans(); if (!hs.length) return;
+    if (hs.length === 1) p = hs[0];
+    else { const v = await modal(`<h2>누가 포기할까요?</h2><div class="row" style="flex-direction:column">${hs.map(q => `<button class="btn" data-v="${q.id}" style="background:${PCOL[q.id]}">${esc(q.name)}</button>`).join('')}</div><div class="row"><button class="btn sub" data-v="x">취소</button></div>`, null, '', true);
+      if (v === 'x' || v == null) return; p = G.players[+v]; }
+  }
+  if (!p || p.out) return;
+  if (!ON && p === cur() && !idle()) return info('포기하기', '지금 하던 것을 마치고, 차례가 시작될 때 다시 눌러 주세요.', null, null, true);
+  const w = await modal(`<h2>${esc(p.name)} 포기하기</h2><p>가진 돈과 땅을 모두 내려놓고 판에서 나가요.<br><b>되돌릴 수 없어요.</b></p><div class="row"><button class="btn" data-v="y" style="background:#a8433a">포기하기</button><button class="btn sub" data-v="n">계속하기</button></div>`, null, '', true);
+  if (w !== 'y') return;
+  if (ON && !isActive()) { ON.net.react(ON.code, { kind: 'quit', pid: p.id, from: ON.uid }); log('포기했어요. 차례 중인 사람 화면에서 처리돼요.'); return; }
+  doQuit(p);
+}
+function doQuit(p) {
+  if (!p || p.out) return;
+  const wasCur = p === cur();
+  p.out = true; p.money = 0; p.ferry = false; p.exile = 0;
+  G.cells.forEach(c => { if (c.owner === p.id) { c.owner = -1; c.b = [0, 0, 0]; } });
+  sfx('bad'); CELLS.forEach((_, i) => renderCell(i, true)); renderAll(); bigText(`${p.name} 포기`);
+  log(`${esc(p.name)}: 포기하고 판에서 나갔어요.`);
+  if (alive().length <= 1) G.over = true;
+  if (ON) { const st = JSON.stringify(G); ON.net.setState(ON.code, st); emit({ t: 'state', s: st }); }
+  if (wasCur || (G.over && idle())) return endTurn(false);
+  save();
+}
+// 온라인: 끝내기 합의 투표와 포기 요청 (반응 통로로 주고받아요)
+function askAll(n) {
+  const q = { kind: 'endq', n, id: Math.random().toString(36).slice(2, 8), pid: ON.pid, from: ON.uid };
+  ON.net.react(ON.code, q);
+}
+async function onCtl(r) {
+  if (!ON || !G) return;
+  if (r.kind === 'quit') { if (isActive()) doQuit(G.players[r.pid]); return; }
+  if (r.kind === 'chat') { const q = G.players[r.pid]; if (!q) return; { const m = `💬 <b style="color:${PCOL[q.id]}">${esc(q.name)}</b>: ${esc(r.txt)}`; G.log.push(m); if (G.log.length > 40) G.log.shift(); $('#log').innerHTML = G.log.slice(-3).map(x => `<div>${x}</div>`).join(''); } showReact({ pid: r.pid, txt: r.txt, chat: true }); return; }
+  if (r.kind === 'endq') {
+    ON.vote = { id: r.id, n: r.n, yes: new Set([G.players[r.pid].uid]), no: false };
+    const who = esc(G.players[r.pid].name);
+    log(r.n ? `${who}: 한 사람당 ${r.n}차례 더 하고 끝내자고 했어요.` : `${who}: 끝내기 약속을 풀자고 했어요.`);
+    if (r.from === ON.uid) { log('다른 사람들의 대답을 기다려요.'); return checkVote(); }
+    if (UI.menu || ($('#modal').classList.contains('on') && !UI.mirror)) { // 하던 게 있으면 조금 뒤에 물어봐요
+      setTimeout(() => onCtl(r), 1500); return;
+    }
+    if (UI.mirror) { $('#modal').classList.remove('on'); UI.mirror = false; }
+    UI.menu = true;
+    const v = await modal(`<h2>끝내기 투표</h2><p><b>${who}</b>${r.n ? `: 한 사람당 <b>${r.n}차례</b>씩 더 하고 끝낼까요?` : ': 끝내기 약속을 풀까요?'}</p>
+      <div class="row"><button class="btn" data-v="y">좋아요</button><button class="btn sub" data-v="n">싫어요</button></div>`, null, '', true);
+    UI.menu = false;
+    if (v === 'x') { setTimeout(() => onCtl(r), 1500); return; } // 내 차례 화면에 가려졌으면 조금 뒤에 다시 물어봐요
+    ON.net.react(ON.code, { kind: 'endv', id: r.id, ok: v === 'y', pid: ON.pid, from: ON.uid });
+    return;
+  }
+  if (r.kind === 'endv' && ON.vote && ON.vote.id === r.id) {
+    if (!r.ok) { if (!ON.vote.no) log(`${esc(G.players[r.pid].name)}: 싫대요. 계속 놀아요.`); ON.vote.no = true; return; }
+    ON.vote.yes.add(G.players[r.pid].uid); checkVote();
+  }
+}
+function checkVote() {
+  const v = ON.vote; if (!v || v.no || v.done) return;
+  const need = [...new Set(humans().map(q => q.uid))];
+  if (!need.every(u => v.yes.has(u))) return;
+  v.done = true;
+  if (isActive()) { setEndAt(v.n); const st = JSON.stringify(G); ON.net.setState(ON.code, st); emit({ t: 'state', s: st }); }
+  else log(v.n ? `모두 좋대요! 한 사람당 ${v.n}차례씩 더 하고 끝내요.` : '모두 좋대요! 끝내기 약속을 풀어요.');
+}
 
 // ---------- sound ----------
 const SND = { on: (() => { try { return localStorage.getItem('paldo-snd') !== '0'; } catch (e) { return true; } })(),
@@ -1697,7 +1922,7 @@ $('#go').onclick = () => {
   }
   if (tq.get('ferry')) { G.players[0].ferry = true; G.players[0].pos = 30; }
   enterGame();
-  if (tq.get('card')) { setTimeout(async () => { UI.busy = true; G.deck = [DECK.findIndex(c => c.n === tq.get('card'))]; G.players[0].money = +(tq.get('money') || 300); if (tq.get('pardon')) G.players[0].immune = 1; renderAll(); await drawCard(G.players[0]); if (tq.get('pardon')) await pay(G.players[0], 120, G.players[1]); }, 1500); }
+  if (tq.get('card')) { setTimeout(async () => { UI.busy = true; G.deck = [DECK.findIndex(c => c.n === tq.get('card'))]; G.players[0].money = +(tq.get('money') || 300); if (tq.get('setup')) { Object.assign(G.cells, { 13: { owner: 1, b: [0, 1, 0] }, 34: { owner: 1, b: [2, 0, 0] }, 16: { owner: 0, b: [2, 0, 0] }, 21: { owner: 0, b: [0, 0, 1] }, 29: { owner: 0, b: [0, 0, 0] } }); window.__G = () => G; } if (tq.get('s2')) { G.players[0].sell2 = 1; G.players[0].pos = 0; renderAll(); UI.busy = false; return startTurn(); } if (tq.get('pardon')) G.players[0].immune = 1; renderAll(); await drawCard(G.players[0]); if (tq.get('pardon')) await pay(G.players[0], 120, G.players[1]); }, 1500); }
   if (tq.get('sell')) { const p = G.players[0]; p.money = 8; setTimeout(() => raise(p, 70), 1500); }
 };
 $('#cont').onclick = () => { const s = loadSave(); if (s) { G = s; enterGame(); } };
@@ -1712,7 +1937,7 @@ $('#mode').onclick = e => {
 $('#reactBtn').onclick = () => {
   const r = $('#reactBtn').getBoundingClientRect(), box = $('#reacts');
   const [x, y] = appXY($('#reactBtn'));
-  box.style.left = x + 40 + 'px'; box.style.top = Math.max(10, y - 80) + 'px'; toggleReacts();
+  box.style.left = x + 40 + 'px'; toggleReacts(); box.style.top = Math.max(8, Math.min(y - 80, H - box.offsetHeight - 8)) + 'px';
 };
 function showStart() {
   $('#start').style.display = 'flex'; $('#modal').classList.remove('on');
@@ -1746,7 +1971,7 @@ const FIREBASE_CONFIG = {
   appId: '1:882309623873:web:429542fb00c31cfa0596c0',
 };
 let ON = null; // { code, uid, pid, host, net, online:{pid:bool} }
-const isActive = () => !ON || (G && !G.over && cur().uid === ON.uid);
+const isActive = () => !ON || (G && cur().uid === ON.uid);
 function emit(ev) { if (!ON || !G || !isActive() || UI.replay) return; ev.from = ON.uid; ON.net.pushEv(ON.code, ev); }
 function myUid() { const qu = new URLSearchParams(location.search).get('uid'); if (qu) return qu; let u; try { u = localStorage.getItem('paldo-uid'); } catch (e) {} if (!u) { u = 'u' + Math.random().toString(36).slice(2, 10); try { localStorage.setItem('paldo-uid', u); } catch (e) {} } return u; }
 function seatPos(p) {
@@ -1921,7 +2146,7 @@ function startOnline(net, code, meta, st) {
   net.presence(code, me.id);
   net.watchOn(code, o => { const was = JSON.stringify(ON?.online); if (!ON) return; ON.online = {}; for (const k in o) ON.online[k] = !!o[k]; if (JSON.stringify(ON.online) !== was && G) renderPlayers(); });
   net.watchEv(code, ev => { if (!ON || ev.from === ON.uid) return; ON.q.push(ev); pump(); });
-  net.watchRe(code, r => { if (r.from !== ON?.uid) showReact(r); });
+  net.watchRe(code, r => { if (r.kind) return onCtl(r); if (r.from !== ON?.uid) showReact(r); });
   $('#reactBtn').style.display = '';
   enterGame();
 }
@@ -1967,6 +2192,7 @@ async function applyEv(ev) {
   } finally { UI.replay = false; }
 }
 function showMirror(ev) {
+  if (UI.menu) return; // 메뉴·투표 창을 보는 중이면 남의 화면은 건너뛰어요
   if ($('#modal').classList.contains('on') && !UI.mirror) $('#mcard')._res?.('x');
   const c = $('#mcard'), m = $('#modal');
   c.className = 'card ' + (ev.cls || ''); void c.offsetWidth;
@@ -1996,21 +2222,24 @@ function skipTurn(p) {
 }
 
 // ---- reactions ----
-const REACTS = ['👍', '😂', '😮', '😭', '🔥', '👏', 'ㅋㅋㅋ', '부자다', '살려줘', '가즈아', '잘했어', '아깝다'];
+const REACTS = ['👍', '😂', '😮', '😭', '🔥', '👏', 'ㅋㅋㅋ', '부자다', '살려줘', '가즈아', '잘했어', '아깝다', '거지다', '예!', '얏호', '빨리해'];
 function toggleReacts() {
   const box = $('#reacts');
   if (box.style.display === 'flex') { box.style.display = 'none'; return; }
-  box.innerHTML = REACTS.map(r => `<button>${r}</button>`).join('');
-  box.querySelectorAll('button').forEach(b => b.onclick = () => { const r = { pid: ON.pid, txt: b.textContent, from: ON.uid }; ON.net.react(ON.code, r); showReact(r); box.style.display = 'none'; });
+  box.innerHTML = `<div class="chatrow"><input id="chatIn" maxlength="40" placeholder="채팅 쓰기" autocomplete="off"><button id="chatGo">보내기</button></div>` + REACTS.map(r => `<button class="rb">${r}</button>`).join('');
+  const send = () => { const t = $('#chatIn').value.trim(); if (!t) return; const r = { kind: 'chat', pid: ON.pid, txt: t.slice(0, 40), from: ON.uid }; ON.net.react(ON.code, r); box.style.display = 'none'; };
+  $('#chatGo').onclick = send; $('#chatIn').onkeydown = e => { if (e.key === 'Enter') send(); };
+  setTimeout(() => $('#chatIn')?.focus(), 50);
+  box.querySelectorAll('button.rb').forEach(b => b.onclick = () => { const r = { pid: ON.pid, txt: b.textContent, from: ON.uid }; ON.net.react(ON.code, r); showReact(r); box.style.display = 'none'; });
   box.style.display = 'flex';
 }
 function showReact(r) {
   if (!ON) return;
   const card = $('#p' + r.pid); if (!card) return;
   const [x, y] = appXY(card);
-  const b = document.createElement('div'); b.className = 'bubble'; b.textContent = r.txt;
+  const b = document.createElement('div'); b.className = 'bubble' + (r.chat ? ' chat' : ''); b.textContent = r.txt;
   b.style.left = x + 'px'; b.style.top = (y < 80 ? y + 52 : y - 40) + 'px'; $('#app').appendChild(b);
-  sfx('tap', true); setTimeout(() => b.remove(), 2600);
+  sfx('tap', true); setTimeout(() => b.remove(), r.chat ? 4500 : 2600);
 }
 
 // ---------- layout (landscape; turns the screen on a phone held upright) ----------
